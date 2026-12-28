@@ -1,0 +1,1115 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Full-Stack SFT6314 — Флэш-карточки (367 вопросов)</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #070b09;
+      --surface: rgba(17, 24, 21, 0.78);
+      --surface-2: rgba(22, 34, 28, 0.85);
+      --border: rgba(255, 255, 255, 0.09);
+      --green: #22c55e;
+      --green-light: #4ade80;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background:
+        radial-gradient(circle at 12% 8%, rgba(34, 197, 94, 0.16), transparent 40%),
+        radial-gradient(circle at 88% 88%, rgba(16, 185, 129, 0.11), transparent 44%),
+        var(--bg);
+      background-attachment: fixed;
+      color: #f0fdf4;
+      min-height: 100vh;
+    }
+
+    .glass {
+      background: var(--surface);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+    }
+
+    .glass-green {
+      background: rgba(17, 24, 21, 0.86);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      border: 1px solid rgba(74, 222, 128, 0.25);
+    }
+
+    /* 3D Flip Card */
+    .perspective {
+      perspective: 1400px;
+    }
+
+    .flip-inner {
+      position: relative;
+      width: 100%;
+      min-height: 360px;
+      transition: transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+      transform-style: preserve-3d;
+      cursor: pointer;
+    }
+
+    .flip-inner.is-flipped {
+      transform: rotateY(180deg);
+    }
+
+    .flip-face {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      min-height: 360px;
+      backface-visibility: hidden;
+      -webkit-backface-visibility: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      border-radius: 1.25rem;
+      padding: 1.5rem;
+      background: linear-gradient(145deg, rgba(17, 24, 21, 0.94), rgba(11, 17, 14, 0.96));
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.52);
+    }
+
+    .flip-back {
+      transform: rotateY(180deg);
+      background: linear-gradient(145deg, rgba(14, 29, 22, 0.96), rgba(10, 20, 15, 0.98));
+      border-color: rgba(74, 222, 128, 0.35);
+    }
+
+    @media (max-width: 640px) {
+      .flip-inner, .flip-face {
+        min-height: 330px;
+        padding: 1.25rem;
+      }
+    }
+
+    /* Subtle scrollbar */
+    ::-webkit-scrollbar {
+      width: 8px;
+      height: 8px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(255, 255, 255, 0.03);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(74, 222, 128, 0.28);
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(74, 222, 128, 0.45);
+    }
+  </style>
+</head>
+<body class="antialiased selection:bg-green-500/30 selection:text-green-100">
+  <div class="w-full max-w-5xl mx-auto px-3 sm:px-5 py-4 sm:py-6 pb-16">
+
+    <!-- Floating Glass Header -->
+    <header class="glass-green rounded-2xl px-4 py-3 mb-5 sticky top-3 z-30 flex flex-wrap items-center justify-between gap-3 shadow-2xl">
+      <div class="flex items-center gap-2.5 cursor-pointer" id="brandBtn" title="На главную">
+        <span class="w-2.5 h-2.5 rounded-full bg-green-400 shadow-[0_0_12px_#22c55e]"></span>
+        <span class="font-extrabold text-sm sm:text-base tracking-tight text-green-50">
+          Full-Stack SFT6314 <span class="text-green-400 font-semibold hidden sm:inline">· Флэш-карты</span>
+        </span>
+      </div>
+
+      <div class="flex items-center gap-2 sm:gap-3 text-xs sm:text-sm font-semibold">
+        <span id="globalProgressPill" class="px-3 py-1.5 rounded-full bg-green-500/15 border border-green-400/30 text-green-300">
+          Выучено: 0 / 367 (0%)
+        </span>
+        <button id="toggleStudyViewBtn" type="button"
+          class="hidden px-3 py-1.5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-slate-200 transition">
+          ← К колодам
+        </button>
+      </div>
+    </header>
+
+    <!-- Global Progress Bar -->
+    <div class="mb-5 px-1">
+      <div class="w-full h-2 rounded-full bg-white/10 overflow-hidden flex">
+        <div id="globalBarKnown" class="h-full bg-gradient-to-r from-green-600 to-green-400 transition-all duration-300" style="width: 0%"></div>
+        <div id="globalBarReview" class="h-full bg-red-500 transition-all duration-300" style="width: 0%"></div>
+      </div>
+      <div class="flex flex-wrap items-center justify-between gap-2 mt-2 text-xs text-slate-400">
+        <div class="flex flex-wrap gap-3">
+          <span>✅ Знаю: <b id="statKnown" class="text-green-400">0</b></span>
+          <span>🔁 Повторить: <b id="statReview" class="text-red-400">0</b></span>
+          <span>⚪ Осталось: <b id="statLeft" class="text-slate-200">367</b></span>
+        </div>
+        <button id="resetAllBtn" type="button" class="text-slate-400 hover:text-red-300 transition underline decoration-dotted">
+          Сбросить весь прогресс
+        </button>
+      </div>
+    </div>
+
+    <!-- HOME / DECK SELECTION VIEW -->
+    <main id="homeView" class="space-y-5">
+      <!-- Search & Filters -->
+      <section class="glass rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row gap-3 items-stretch sm:items-center justify-between">
+          <div class="relative flex-1">
+            <input id="searchInput" type="text" placeholder="Поиск по вопросу, ответу или ID (например: JWT, CORS, S1, @Id)..."
+              class="w-full pl-10 pr-9 py-2.5 rounded-xl bg-black/40 border border-white/10 focus:border-green-400 focus:outline-none text-sm text-green-50 placeholder-slate-400 transition" />
+            <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M17 11a6 6 0 11-12 0 6 6 0 0112 0z" />
+            </svg>
+            <button id="clearSearchBtn" type="button" class="hidden absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white text-lg leading-none">×</button>
+          </div>
+          <button id="studyFilteredBtn" type="button"
+            class="px-4 py-2.5 rounded-xl bg-green-500 hover:bg-green-400 text-green-950 font-bold text-sm transition shadow-lg shadow-green-500/20 whitespace-nowrap">
+            ▶ Учить текущий фильтр
+          </button>
+        </div>
+
+        <!-- Category Filters -->
+        <div class="flex flex-wrap gap-2" id="filterPills"></div>
+      </section>
+
+      <!-- Decks Grid (30 cards each) -->
+      <section class="glass rounded-2xl p-4 sm:p-5">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+          <h2 class="text-base sm:text-lg font-bold text-green-50">
+            Колоды по 30 карточек <span id="deckCountLabel" class="text-slate-400 font-medium text-sm"></span>
+          </h2>
+          <span class="text-xs text-slate-400">Нажмите на любую колоду, чтобы начать</span>
+        </div>
+        <div id="decksGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3"></div>
+        <div id="emptyDecksMsg" class="hidden text-center py-10 text-slate-400 text-sm">
+          По выбранному фильтру или поиску карточек не найдено.
+        </div>
+      </section>
+    </main>
+
+    <!-- FLASHCARD STUDY VIEW -->
+    <section id="studyView" class="hidden max-w-2xl mx-auto space-y-4">
+      <!-- Deck Top Info & Controls -->
+      <div class="glass rounded-2xl px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div id="studyDeckTitle" class="font-bold text-sm sm:text-base text-green-50">Колода 1</div>
+          <div id="studyDeckSub" class="text-xs text-slate-400">Карточка 1 из 30</div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="shuffleDeckBtn" type="button"
+            class="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-green-500/15 border border-white/10 hover:border-green-400/40 text-xs font-semibold text-slate-200 transition">
+            🔀 Перемешать
+          </button>
+          <button id="resetDeckBtn" type="button"
+            class="px-3 py-1.5 rounded-lg bg-white/5 hover:bg-red-500/15 border border-white/10 hover:border-red-400/40 text-xs font-semibold text-slate-300 hover:text-red-300 transition">
+            ↺ Сброс набора
+          </button>
+        </div>
+      </div>
+
+      <!-- Deck Progress Bar -->
+      <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden">
+        <div id="deckProgressFill" class="h-full bg-gradient-to-r from-green-600 to-green-400 transition-all duration-300" style="width: 0%"></div>
+      </div>
+
+      <!-- 3D Flip Card -->
+      <div class="perspective select-none" id="cardTouchArea">
+        <div class="flip-inner" id="flipCard">
+          <!-- Front Side -->
+          <div class="flip-face flip-front">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span id="cardIdBadge" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-green-500/15 text-green-300 border border-green-400/25">ID 1</span>
+                <span id="cardSourceBadge" class="px-2.5 py-1 rounded-lg text-xs font-bold bg-amber-500/15 text-amber-300 border border-amber-400/30">АПЕЛЛЯЦИЯ</span>
+                <span id="cardPartBadge" class="px-2.5 py-1 rounded-lg text-xs font-semibold bg-white/5 text-slate-300 border border-white/10">RK1 Backend</span>
+              </div>
+              <span id="cardStatusDot" class="text-xs font-semibold text-slate-400"></span>
+            </div>
+
+            <div class="my-6 flex-1 flex flex-col justify-center">
+              <div class="text-[11px] uppercase tracking-widest text-green-400/80 font-bold mb-2">Вопрос</div>
+              <div id="cardQuestion" class="text-lg sm:text-xl font-bold text-white leading-relaxed"></div>
+            </div>
+
+            <div class="flex items-center justify-between text-xs text-slate-400 pt-3 border-t border-white/10">
+              <span>Нажмите на карточку или Пробел, чтобы перевернуть</span>
+              <span class="text-green-400 font-semibold">Ответ →</span>
+            </div>
+          </div>
+
+          <!-- Back Side -->
+          <div class="flip-face flip-back">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <span class="px-2.5 py-1 rounded-lg text-xs font-bold bg-green-500/20 text-green-300 border border-green-400/35">ПРАВИЛЬНЫЙ ОТВЕТ</span>
+              <span id="cardIdBack" class="text-xs font-bold text-slate-400">ID 1</span>
+            </div>
+
+            <div class="my-5 flex-1 flex flex-col justify-center space-y-4">
+              <div class="p-4 rounded-xl bg-green-500/12 border border-green-400/35">
+                <div id="cardAnswer" class="text-base sm:text-lg font-extrabold text-green-300 leading-relaxed"></div>
+              </div>
+              <div id="cardExplanationWrap" class="text-sm text-slate-200 leading-relaxed bg-black/25 rounded-xl p-3.5 border border-white/5">
+                <span class="text-green-400 font-bold">Пояснение: </span>
+                <span id="cardExplanation"></span>
+              </div>
+            </div>
+
+            <div class="flex items-center justify-between text-xs text-slate-400 pt-3 border-t border-white/10">
+              <span>Оцените, насколько хорошо вы знаете ответ</span>
+              <span class="text-green-300 font-semibold">1 — повторить · 2 — знаю</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Rating Buttons -->
+      <div class="grid grid-cols-2 gap-3">
+        <button id="markReviewBtn" type="button"
+          class="py-3.5 px-4 rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/40 text-red-200 font-bold text-sm sm:text-base transition active:scale-[0.98] flex items-center justify-center gap-2">
+          <span>🔁 Не знаю</span>
+          <span class="text-xs opacity-70 hidden sm:inline">(1)</span>
+        </button>
+        <button id="markKnownBtn" type="button"
+          class="py-3.5 px-4 rounded-xl bg-green-500 hover:bg-green-400 text-green-950 font-bold text-sm sm:text-base transition active:scale-[0.98] shadow-lg shadow-green-500/20 flex items-center justify-center gap-2">
+          <span>✅ Знаю</span>
+          <span class="text-xs opacity-75 hidden sm:inline">(2)</span>
+        </button>
+      </div>
+
+      <!-- Navigation Controls -->
+      <div class="flex items-center justify-between gap-3 pt-1">
+        <button id="prevCardBtn" type="button"
+          class="flex-1 py-2.5 px-4 rounded-xl glass hover:border-green-400/40 text-sm font-semibold text-slate-200 transition active:scale-[0.98]">
+          ← Назад
+        </button>
+        <button id="flipBtn" type="button"
+          class="py-2.5 px-5 rounded-xl bg-white/5 hover:bg-white/10 border border-white/10 text-sm font-semibold text-green-300 transition active:scale-[0.98]">
+          ↻ Перевернуть
+        </button>
+        <button id="nextCardBtn" type="button"
+          class="flex-1 py-2.5 px-4 rounded-xl glass hover:border-green-400/40 text-sm font-semibold text-slate-200 transition active:scale-[0.98]">
+          Вперёд →
+        </button>
+      </div>
+
+      <!-- Keyboard Hint -->
+      <div class="text-center text-[11px] text-slate-500 pt-1 hidden sm:block">
+        Горячие клавиши: <b>Space / Enter</b> — переворот · <b>← / →</b> — навигация · <b>1</b> — повторить · <b>2</b> — знаю · На телефоне: свайп влево/вправо
+      </div>
+    </section>
+
+    <!-- Custom Confirm Modal (no native confirm/alert) -->
+    <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-black/70 backdrop-blur-sm flex items-center justify-center p-4">
+      <div class="glass-green rounded-2xl max-w-sm w-full p-5 shadow-2xl">
+        <h3 id="modalTitle" class="text-base font-bold text-white mb-2">Подтверждение</h3>
+        <p id="modalText" class="text-sm text-slate-300 mb-5"></p>
+        <div class="flex justify-end gap-2">
+          <button id="modalCancelBtn" type="button" class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-sm font-semibold text-slate-200 transition">Отмена</button>
+          <button id="modalOkBtn" type="button" class="px-4 py-2 rounded-xl bg-red-500 hover:bg-red-400 text-sm font-bold text-white transition">Сбросить</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // Complete dataset: 367 questions (Material RK1: 72, Material RK2: 129, Screenshots: 13, Gen RK1: 73, Gen RK2: 80)
+    const ALL_CARDS = [
+      // === SECTION 1: MATERIAL RK1 BACKEND (72) ===
+      { id: "1", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "What does @SpringBootApplication combine?", a: "@Configuration, @EnableAutoConfiguration, and @ComponentScan", e: "@SpringBootApplication объединяет @Configuration, @EnableAutoConfiguration и @ComponentScan." },
+      { id: "2", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "What is a database transaction expected to provide under ACID?", a: "Atomicity, Consistency, Isolation, and Durability", e: "ACID = Atomicity (атомарность), Consistency (согласованность), Isolation (изоляция), Durability (долговечность)." },
+      { id: "3", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "Which annotation can enforce that a string is not blank with Bean Validation?", a: "@NotBlank", e: "@NotBlank проверяет, что строка не null и содержит хотя бы один непробельный символ." },
+      { id: "4", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "Why should API errors use a consistent response structure?", a: "Clients can parse and handle errors predictably", e: "Единый формат ошибок позволяет фронтенду одинаково и предсказуемо обрабатывать ошибки от всех эндпоинтов." },
+      { id: "5", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "What is authentication?", a: "Verifying the identity of a user", e: "Authentication — проверка личности («кто ты?»). Права доступа — это Authorization." },
+      { id: "6", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "What is authorization?", a: "Deciding what an authenticated user can access", e: "Authorization (авторизация) определяет, какие действия и ресурсы разрешены уже аутентифицированному пользователю." },
+      { id: "7", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "Which HTTP method is commonly used for a full replacement of a resource representation?", a: "PUT", e: "PUT полностью заменяет ресурс, а PATCH обновляет только переданные поля." },
+      { id: "8", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "What does a REST resource URL usually identify?", a: "A resource or collection noun, such as /api/courses", e: "REST URL называет ресурс существительным (/api/courses), а действие задаётся HTTP-методом." },
+      { id: "9", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "Which Java keyword is used to create a subclass?", a: "extends", e: "В Java подкласс создаётся словом extends (implements используется для интерфейсов)." },
+      { id: "10", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "For a typical @ManyToOne relationship, where is the foreign key commonly stored?", a: "In the child table on the many side", e: "В @ManyToOne внешний ключ хранится в дочерней таблице (сторона Many, например столбец owner в таблице car)." },
+      { id: "11", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "What does HTTP 403 generally indicate?", a: "The client lacks permission to access the resource", e: "403 Forbidden — доступ запрещён (нет прав/роли)." },
+      { id: "12", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "Which clause filters grouped results after aggregation?", a: "HAVING", e: "HAVING фильтрует группы ПОСЛЕ GROUP BY и агрегации; WHERE фильтрует строки ДО группировки." },
+      { id: "13", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "Which clause filters rows before grouping?", a: "WHERE", e: "WHERE фильтрует отдельные строки таблицы ДО группировки GROUP BY." },
+      { id: "14", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "What does HTTP 400 Bad Request generally indicate?", a: "The client sent an invalid or malformed request", e: "400 Bad Request — клиент отправил некорректный запрос (битый JSON, проваленная валидация)." },
+      { id: "15", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "What is horizontal scaling?", a: "Adding more server instances to share load", e: "Horizontal scaling — добавление новых серверов/инстансов (а усиление одного сервера — vertical scaling)." },
+      { id: "16", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "How can you configure the server port in application.properties?", a: "server.port=9090", e: "В Spring Boot порт задаётся через server.port=9090." },
+      { id: "17", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "What is the role of @GetMapping in Spring MVC?", a: "Maps HTTP GET requests to a handler method", e: "@GetMapping связывает HTTP GET-запрос по указанному пути с методом контроллера." },
+      { id: "18", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "What is the service layer commonly responsible for?", a: "Business logic, transactions, and repositories", e: "Слой сервисов (@Service) содержит бизнес-логику, транзакции и работу с репозиториями." },
+      { id: "19", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "What is the primary responsibility of backend code in a web application?", a: "Business rules, security, and data persistence", e: "Главная задача бэкенда — бизнес-логика, безопасность/авторизация и надёжная работа с данными." },
+      { id: "20", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "Which component should normally enforce a rule such as 'a user cannot book an already reserved room'?", a: "The backend service and database layer", e: "Бизнес-правила целостности всегда обязан проверять бэкенд (и БД), потому что клиентский код можно обойти." },
+      { id: "21", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "Which embedded server is used by default by a typical Spring Boot web starter?", a: "Apache Tomcat", e: "spring-boot-starter-web по умолчанию включает встроенный сервер Apache Tomcat." },
+      { id: "22", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "What is the purpose of application.properties or application.yml?", a: "Configure Spring Boot settings externally", e: "application.properties / application.yml хранят настройки Spring Boot (БД, порт, JPA, REST base-path и т.д.)." },
+      { id: "23", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "Which annotation identifies the primary key field of a JPA entity?", a: "@Id", e: "Первичный ключ JPA-сущности помечается аннотацией @Id." },
+      { id: "24", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "Inside a transaction, a managed entity is modified without calling save(). What can happen at commit?", a: "JPA flushes the changes via dirty checking", e: "В JPA/Hibernate механизм dirty checking автоматически отслеживает изменения управляемой (managed) сущности в транзакции и выполняет UPDATE при commit." },
+      { id: "25", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "Why model Enrollment as an entity for a Student-Course relationship that has grade and enrolledAt fields?", a: "To store extra attributes on the relationship", e: "Обычный @ManyToMany не умеет хранить доп. поля связи (grade, enrolledAt), поэтому связь моделируют отдельной сущностью Enrollment." },
+      { id: "26", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "What is a common risk of putting secrets directly in source code?", a: "Secrets leak via Git history and repositories", e: "Секреты в исходном коде навсегда попадают в историю Git и могут утечь, плюс их сложно безопасно менять (ротировать)." },
+      { id: "27", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "What does JWT stand for?", a: "JSON Web Token", e: "JWT расшифровывается как JSON Web Token." },
+      { id: "28", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "What is the primary purpose of a JWT signature?", a: "Verify token integrity and authenticity", e: "Цифровая подпись JWT гарантирует, что токен выдан доверенным сервером и его содержимое (Header/Payload) не было подделано." },
+      { id: "331", cat: "mat_rk1", src: "БАЗА 100%", part: "RK1 Backend", q: "What does the statelessness of a REST API mean?", a: "Each request carries all the data it needs", e: "Stateless (без состояния) — сервер не хранит сессию клиента между запросами; каждый запрос самодостаточен (например, несёт JWT-токен)." },
+      { id: "343", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "[Medium] What is Dependency Injection (DI)?", a: "Providing a class's dependencies from outside", e: "Dependency Injection (DI) — паттерн, при котором зависимости передаются объекту извне (контейнером Spring), а не создаются им вручную через new." },
+      { id: "344", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "[Hard] What does idempotent mean for an HTTP operation?", a: "Repeating the same request produces the same state", e: "Идемпотентность (GET, PUT, DELETE): многократный повтор одного и того же запроса приводит сервер к тому же итоговому состоянию, что и один запрос." },
+      { id: "345", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "[Medium] What is bcrypt designed for?", a: "One-way salted password hashing with adaptive cost", e: "BCrypt — адаптивный односторонний алгоритм хэширования паролей с встроенной случайной солью, защищающий от перебора." },
+      { id: "346", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "[Hard] What is the purpose of an access token expiration time?", a: "Limit the damage window if a token is stolen", e: "Срок жизни (exp) access-токена ограничивает время, в течение которого злоумышленник сможет воспользоваться украденным токеном." },
+      { id: "347", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "[Hard] Is a typical signed JWT payload automatically encrypted?", a: "No, it is only Base64Url-encoded and readable", e: "Обычный подписанный JWT (JWS) НЕ зашифрован — его payload просто закодирован в Base64Url, поэтому секреты и пароли туда класть нельзя." },
+      { id: "348", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "[Hard] Why does bcrypt produce different hashes for the same password on separate calls?", a: "It generates a unique random salt for each hash", e: "При каждом вызове BCrypt генерирует новую случайную соль (salt) и включает её в результат, защищая от атак по радужным таблицам." },
+      { id: "349", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "[Medium] Which annotation is commonly used to read a query parameter such as ?page=2?", a: "@RequestParam", e: "@RequestParam извлекает параметры из строки запроса после знака ?, например ?page=2&size=10." },
+      { id: "350", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "[Hard] What can happen when spring-boot-starter-security is added without custom security configuration?", a: "Endpoints are locked down with default auth", e: "По умолчанию Spring Security закрывает все эндпоинты аутентификацией и генерирует временный пароль пользователя user в консоли." },
+      { id: "351", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "[Medium] Why is server-side authorization required even if frontend buttons are hidden?", a: "Clients can still call API endpoints directly", e: "Скрытие кнопки в UI — не защита: любой может отправить прямой HTTP-запрос через curl, Postman или DevTools, поэтому права всегда проверяет сервер." },
+      { id: "352", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "[Medium] What are the three common parts of a signed JWT?", a: "Header, payload, and signature", e: "Подписанный JWT состоит из трёх частей через точку: Header.Payload.Signature." },
+      { id: "353", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "[Hard] What should happen when a JWT is invalid or expired?", a: "Reject the request with 401 Unauthorized", e: "Невалидный или просроченный JWT должен отклоняться сервером со статусом 401 Unauthorized." },
+      { id: "354", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "[Medium] Why should production applications avoid ddl-auto=create-drop for important persistent data?", a: "It drops tables and wipes data on shutdown", e: "Режим create-drop создаёт схему при старте и удаляет все таблицы при остановке — в продакшне это приведёт к полной потере данных." },
+      { id: "355", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "[Easy] What does a checked exception require the code to do?", a: "Handle it with try-catch or declare throws", e: "Checked-исключения проверяются компилятором Java: их обязательно либо перехватить в try-catch, либо объявить в throws." },
+      { id: "356", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "[Medium] What does @Autowired generally do?", a: "Injects a matching Spring bean dependency", e: "@Autowired указывает Spring автоматически найти подходящий бин в контексте и внедрить его как зависимость." },
+      { id: "357", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "[Hard] What is the N+1 query problem?", a: "1 query for parents plus N queries for children", e: "Проблема N+1: 1 запрос загружает N родительских записей, а затем выполняется ещё N отдельных запросов для связанных дочерних объектов." },
+      { id: "358", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "[Easy] Which SQL statement adds a new row to a table?", a: "INSERT", e: "SQL-команда INSERT INTO ... VALUES (...) добавляет новую строку в таблицу." },
+      { id: "359", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "[Easy] What does the client-server model mean?", a: "Clients send requests; servers process and reply", e: "Клиент-серверная модель разделяет роли: клиент (браузер/приложение) отправляет запросы, а сервер обрабатывает логику и возвращает ответы." },
+      { id: "360", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "[Medium] Which is a typical benefit of separating controller, service, and repository layers?", a: "Clear separation of concerns and easier testing", e: "Слоистая архитектура (Controller → Service → Repository) разделяет ответственность, упрощает поддержку и модульное тестирование." },
+      { id: "361", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "[Easy] Which collection is designed to store key-value pairs?", a: "Map", e: "В Java интерфейс Map (например, HashMap) хранит данные в виде пар «ключ → значение»." },
+      { id: "362", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "[Easy] What is JPA?", a: "A Java specification for ORM database persistence", e: "JPA (Jakarta Persistence API) — стандартная спецификация ORM в Java для отображения сущностей на таблицы БД (реализация — Hibernate)." },
+      { id: "363", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "[Easy] Which HTTP method is commonly used to create a resource?", a: "POST", e: "В REST API метод POST используется для создания нового ресурса на сервере (обычно возвращает 201 Created)." },
+      { id: "364", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "[Medium] Which HTTP method is commonly used to partially update a resource?", a: "PATCH", e: "PATCH применяется для частичного обновления ресурса (изменения отдельных полей), тогда как PUT — для полной замены." },
+      { id: "365", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "[Medium] What does HTTP status 200 indicate?", a: "The request succeeded normally (OK)", e: "HTTP 200 OK означает, что запрос успешно обработан сервером." },
+      { id: "366", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "[Medium] Which annotation binds a path segment such as /books/12 to a method parameter?", a: "@PathVariable", e: "@PathVariable извлекает динамический сегмент из URL-пути, например {id} из /books/12." },
+      { id: "367", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "[Medium] Why should a user repository often not be exposed directly through Spring Data REST?", a: "It risks leaking user data or unsafe mutations", e: "Прямая публикация UserRepository открывает наружу все CRUD-эндпоинты пользователей (риск утечки хэшей паролей, ролей и несанкционированных изменений)." },
+      { id: "368", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "[Medium] What is the first step in the classic red-green-refactor TDD cycle?", a: "Write a failing test for the desired behavior", e: "TDD (Red-Green-Refactor) начинается с Red: сначала пишется тест, который падает, затем минимальный код для его прохождения (Green), потом рефакторинг." },
+      { id: "369", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "[Medium] Why should database credentials be managed as secrets?", a: "Prevent unauthorized access and leaks in Git", e: "Логин и пароль БД хранят в секретах/переменных окружения, чтобы они не попали в репозиторий Git и не дали злоумышленникам доступ к базе." },
+      { id: "370", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "[Medium] Why should business rules not exist only in frontend code?", a: "Users can bypass the UI and call the API directly", e: "Фронтенд полностью контролируется пользователем и легко обходится через curl/Postman, поэтому бизнес-правила обязан проверять бэкенд." },
+      { id: "371", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "[Easy] What is an interface commonly used for in Java?", a: "Defining a contract that classes can implement", e: "Интерфейс в Java задаёт контракт (набор методов), который могут по-разному реализовывать разные классы (полиморфизм и слабая связанность)." },
+      { id: "372", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "[Easy] Which annotation commonly marks a service-layer component in Spring?", a: "@Service", e: "@Service помечает класс сервисного слоя (бизнес-логики) и регистрирует его как Spring-бин." },
+      { id: "373", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "[Easy] Which annotation commonly marks a persistent entity class?", a: "@Entity", e: "@Entity (из jakarta.persistence) указывает JPA/Hibernate, что Java-класс соответствует таблице в реляционной БД." },
+      { id: "374", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "[Easy] Which SQL statement retrieves rows from a table?", a: "SELECT", e: "Оператор SELECT выбирает и возвращает строки из таблиц базы данных." },
+      { id: "375", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "[Hard] What is the purpose of @ExceptionHandler in a controller or advice class?", a: "Handle specific exceptions and return custom HTTP", e: "@ExceptionHandler перехватывает указанный тип исключений и формирует понятный HTTP-ответ (статус и JSON с ошибкой)." },
+      { id: "376", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "[Medium] What does INNER JOIN return?", a: "Only rows with matching values in both tables", e: "INNER JOIN возвращает только те строки, для которых нашлось совпадение по условию ON в обеих таблицах." },
+      { id: "377", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "[Medium] In a bidirectional one-to-many relationship, what does mappedBy usually indicate?", a: "The inverse side; the other field owns the FK", e: "mappedBy указывает на поле на стороне владельца (@ManyToOne), которое управляет внешним ключом, чтобы не создавалась лишняя таблица связи." },
+      { id: "378", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "[Medium] Why should a POST endpoint validate incoming data on the server?", a: "Reject malformed or unsafe payloads before saving", e: "Серверная валидация (@Valid) гарантирует целостность данных и защищает БД, даже если запрос пришёл в обход фронтенда." },
+      { id: "379", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "[Medium] What is Mockito commonly used for?", a: "Creating mock dependencies in Java unit tests", e: "Mockito — библиотека для создания моков (заглушек) зависимостей в Java-тестах (JUnit), чтобы тестировать сервисы изолированно." },
+      { id: "380", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "[Medium] What is the main purpose of @ResponseStatus?", a: "Set the HTTP status code for a handler or error", e: "@ResponseStatus задаёт конкретный HTTP-статус ответа (например, 201 CREATED или 404 NOT_FOUND) для метода контроллера или класса исключения." },
+      { id: "381", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "[Hard] What is the purpose of @ControllerAdvice in Spring?", a: "Centralize exception handling across controllers", e: "@ControllerAdvice (и @RestControllerAdvice) позволяет вынести глобальную обработку ошибок (@ExceptionHandler) для всех контроллеров в один класс." },
+      { id: "382", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "[Easy] What does encapsulation mean in object-oriented programming?", a: "Hiding internal state behind controlled methods", e: "Инкапсуляция скрывает внутренние поля (private) и предоставляет контролируемый доступ к ним через методы класса." },
+      { id: "383", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "[Medium] Which annotation binds the JSON body to the EnrollmentRequest argument?", a: "@RequestBody", e: "@RequestBody десериализует тело HTTP-запроса (JSON) в Java-объект, например EnrollmentRequest." },
+      { id: "384", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "[Medium] What is the difference between == and equals() for typical Java objects?", a: "== compares references; equals() compares content", e: "В Java оператор == сравнивает ссылки (адреса в памяти), а метод equals() (переопределённый в String, record и др.) сравнивает логическое равенство значений." },
+      { id: "385", cat: "mat_rk1", src: "АПЕЛЛЯЦИЯ", part: "RK1 Backend", q: "[Hard] Why is field injection often less preferred than constructor injection?", a: "Harder to test and cannot use final fields", e: "Конструкторная инъекция делает зависимости явными, позволяет объявлять поля final и легко подменять зависимости в unit-тестах без Spring." },
+
+      // === SECTION 2: MATERIAL RK2 FRONTEND & DEVOPS (129) ===
+      { id: "29", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Hard] A frontend and a backend are deployed on different domains. What must the backend allow?", a: "Cross-origin requests from the frontend origin", e: "Бэкенд обязан разрешить origin фронтенда через CORS (Access-Control-Allow-Origin)." },
+      { id: "30", cat: "mat_rk2", src: "АПЕЛЛЯЦИЯ", part: "RK2 Frontend", q: "[Easy] What is snapshot testing?", a: "Comparing rendered UI against a saved snapshot", e: "Snapshot testing сравнивает сериализованный вывод отрендеренного компонента с сохранённым эталоном." },
+      { id: "31", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Hard] An API call must be retried after a short network failure. Which approach is reasonable?", a: "Limited retries with backoff and error fallback", e: "Разумный подход — ограниченное число повторов с задержкой (backoff) и вывод ошибки при окончательном сбое." },
+      { id: "32", cat: "mat_rk2", src: "АПЕЛЛЯЦИЯ", part: "RK2 Frontend", q: "[Hard] Which method of the event object stops the browser's default form submission?", a: "event.preventDefault()", e: "event.preventDefault() отменяет стандартную отправку формы и перезагрузку страницы." },
+      { id: "33", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Medium] Which assertion verifies that a clicked task checkbox is now selected?", a: "expect(checkbox).toBeChecked()", e: "Матчер toBeChecked() из jest-dom проверяет, что чекбокс отмечен." },
+      { id: "34", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Hard] What is a synthetic event in React?", a: "A cross-browser wrapper for the native event", e: "SyntheticEvent — кроссбраузерная обёртка React вокруг нативных событий браузера." },
+      { id: "35", cat: "mat_rk2", src: "АПЕЛЛЯЦИЯ", part: "RK2 Frontend", q: "[Hard] What is event bubbling?", a: "An event propagates upward through parents", e: "Event bubbling — всплытие события от целевого элемента вверх по родительским узлам DOM." },
+      { id: "36", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Medium] Which step helps keep an API key out of the committed source code?", a: "Store it in an env file excluded from Git", e: "Ключи хранят в .env-файле, исключённом из Git через .gitignore." },
+      { id: "37", cat: "mat_rk2", src: "АПЕЛЛЯЦИЯ", part: "RK2 Frontend", q: "[Easy] Why is a UI mock-up created before the frontend development starts?", a: "Visualize and refine requirements early", e: "Макет (mock-up) позволяет заранее согласовать интерфейс и быстро внести правки до написания кода." },
+      { id: "38", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Medium] A user sees a blank page after deploying a single-page app and refreshing a nested URL. Why?", a: "The server must return index.html for all routes", e: "На сервере/Netlify нужно перенаправлять все пути /* на /index.html, чтобы клиентский роутер обработал вложенный URL." },
+      { id: "39", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Easy] What is a sensible way to handle form validation in a React app?", a: "Validate inputs before submit and on the backend", e: "Нужно проверять форму до отправки (с понятным фидбеком) и обязательно дублировать проверку на бэкенде." },
+      { id: "40", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Medium] What is a security group in AWS?", a: "A virtual firewall for inbound and outbound traffic", e: "AWS Security Group — виртуальный файрвол, задающий правила входящего/исходящего трафика для EC2 и RDS." },
+      { id: "41", cat: "mat_rk2", src: "АПЕЛЛЯЦИЯ", part: "RK2 Frontend", q: "[Medium] Which Git command stages a newly saved file and other current changes?", a: "git add", e: "git add добавляет изменения в индекс (staging area) перед git commit." },
+      { id: "42", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Medium] How does URLSearchParams handle spaces and ampersands in a search term?", a: "It encodes those characters in the query string", e: "URLSearchParams безопасно кодирует пробелы и спецсимволы (&, ?, =) в query-строке URL." },
+      { id: "43", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Medium] When does a search field with a 300 ms debounce send its request?", a: "After 300 ms with no new keystroke", e: "Debounce ждёт 300 мс тишины после последнего нажатия клавиши." },
+      { id: "44", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Easy] Why are SVG icons well suited for web user interfaces?", a: "They scale without losing quality at any size", e: "SVG — векторная графика: не теряет чёткость при масштабировании и легко стилизуется через CSS." },
+      { id: "45", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Medium] What is accessibility (a11y) in web development?", a: "Making UI usable for people with disabilities", e: "Accessibility (a11y) — обеспечение доступности интерфейса для всех людей (скринридеры, клавиатура, контраст)." },
+      { id: "46", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Medium] You need to share the logged-in user between many components. What is a good solution?", a: "Put it in a context and read it where needed", e: "React Context (createContext / useContext) позволяет делиться данными между компонентами без prop drilling." },
+      { id: "47", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Medium] What is Platform as a Service (PaaS)?", a: "A cloud model where the provider manages the platform", e: "PaaS (Elastic Beanstalk, Netlify, Render) управляет ОС и рантаймом, а разработчик деплоит только код." },
+      { id: "48", cat: "mat_rk2", src: "АПЕЛЛЯЦИЯ", part: "RK2 Frontend", q: "[Medium] Which statement about environment variables in a frontend build is correct?", a: "Exposed build variables are bundled into client code", e: "Переменные окружения фронтенда (VITE_*) встраиваются в клиентский бандл при сборке и видны в браузере." },
+      { id: "49", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Medium] Which attribute helps React identify items when rendering a list with map()?", a: "key", e: "Атрибут key даёт каждому элементу списка стабильный идентификатор для Virtual DOM." },
+      { id: "50", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Medium] Which MUI component shows a short toast message after an action?", a: "Snackbar", e: "MUI Snackbar отображает короткое всплывающее уведомление (toast)." },
+      { id: "51", cat: "mat_rk2", src: "АПЕЛЛЯЦИЯ", part: "RK2 Frontend", q: "[Medium] Which library adds the matcher toBeInTheDocument()?", a: "@testing-library/jest-dom", e: "Матчер toBeInTheDocument() предоставляет библиотека @testing-library/jest-dom." },
+      { id: "52", cat: "mat_rk2", src: "АПЕЛЛЯЦИЯ", part: "RK2 Frontend", q: '[Medium] What does direction={{ xs: "column", sm: "row" }} do to a MUI Stack?', a: "Stacks vertically on xs and horizontally from sm up", e: "На узких экранах (xs) — столбик (column), начиная с брейкпоинта sm и шире — строка (row)." },
+      { id: "53", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Hard] Why should state objects be treated as immutable in React?", a: "React checks state changes via new references", e: "React сравнивает состояние по ссылке; новый объект/массив гарантирует обнаружение изменений и перерисовку." },
+      { id: "54", cat: "mat_rk2", src: "АПЕЛЛЯЦИЯ", part: "RK2 Frontend", q: "[Hard] Why should state be updated with the setter instead of changing the variable directly?", a: "Calling the setter triggers React to re-render UI", e: "Только вызов setter-функции уведомляет React об изменении и запускает ререндер." },
+      { id: "55", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Medium] What is a custom hook?", a: "A function named 'use...' that reuses stateful logic", e: "Кастомный хук — переиспользуемая JS-функция, начинающаяся с use, которая может вызывать встроенные хуки." },
+      { id: "56", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Easy] What does TypeScript add to JavaScript?", a: "Static typing that is checked at compile time", e: "TypeScript добавляет статическую типизацию с проверкой на этапе компиляции." },
+      { id: "57", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Hard] How can a race condition be avoided in a useEffect that fetches data?", a: "Cancel or ignore stale responses in cleanup", e: "В cleanup-функции useEffect используют флаг ignore = true или AbortController.abort()." },
+      { id: "58", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Medium] A component test cannot find an element that appears after a delay. Which query style fits?", a: "An asynchronous query that waits for the element", e: "Для асинхронно появляющихся элементов используют findBy... или waitFor()." },
+      { id: "59", cat: "mat_rk2", src: "АПЕЛЛЯЦИЯ", part: "RK2 Frontend", q: "[Medium] A teammate hard-coded the backend URL in ten files. What is the best improvement?", a: "Centralize the base URL in one config or env var", e: "Базовый URL выносят в одно место (VITE_API_URL + модуль api), чтобы легко менять окружение." },
+      { id: "60", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Easy] What is a unit test?", a: "A test that checks a small piece of code in isolation", e: "Unit test проверяет отдельный небольшой модуль (функцию или компонент) в изоляции." },
+      { id: "61", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Medium] What is the Arrange-Act-Assert structure of a test?", a: "Set up the test, perform the action, verify result", e: "AAA = Arrange (подготовка/render) → Act (действие пользователя) → Assert (проверка expect)." },
+      { id: "62", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Medium] Which practice helps to keep user data safe when calling an API from the browser?", a: "Use HTTPS for all of the requests", e: "HTTPS + передача токенов в заголовках (не в URL) + отсутствие секретов в клиентском бандле." },
+      { id: "63", cat: "mat_rk2", src: "АПЕЛЛЯЦИЯ", part: "RK2 Frontend", q: "[Easy] How is an event handler attached to a button in React?", a: "Pass a function reference to onClick", e: "В React используют camelCase проп и ссылку на функцию: onClick={handleClick}." },
+      { id: "64", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Medium] Which component renders the matching child route inside a parent layout?", a: "Outlet", e: "<Outlet /> из React Router рендерит дочерний маршрут внутри родительского layout." },
+      { id: "65", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Medium] A form input does not change when the user types. What is the most likely cause?", a: "Value is bound to state without onChange", e: "Если у controlled-инпута задан value={state}, но нет onChange, обновляющего state, текст не меняется." },
+      { id: "66", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Easy] What is a controlled component in a React form?", a: "An input whose value is kept in React state", e: "Controlled component — поле формы, значение которого хранится в React state и обновляется через onChange." },
+      { id: "67", cat: "mat_rk2", src: "АПЕЛЛЯЦИЯ", part: "RK2 Frontend", q: "[Easy] What is Material UI (MUI)?", a: "A React component library implementing Material Design", e: "MUI — библиотека готовых React-компонентов на базе дизайн-системы Material Design." },
+      { id: "68", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Medium] A test for a button click must check that the UI changed. What is the right order?", a: "Render the component, click the button, assert UI", e: "Порядок AAA: render → click → assert." },
+      { id: "69", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Easy] Which of these tools can be used to create UI mock-ups?", a: "Figma, Balsamiq, or Adobe XD", e: "Для UI-макетов используют Figma, Balsamiq, Adobe XD." },
+      { id: "70", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Medium] What is the difference between dependencies and devDependencies?", a: "Dev dependencies are needed only during development", e: "dependencies нужны приложению в продакшене, а devDependencies — только для разработки, сборки и тестов." },
+      { id: "71", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Easy] How are JavaScript expressions embedded inside JSX?", a: "Inside curly braces { }", e: "В JSX выражения JavaScript вставляются внутри фигурных скобок { }." },
+      { id: "72", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Medium] What is continuous integration (CI)?", a: "Merging code often with automatic builds and tests", e: "CI — частая интеграция кода с автоматическими сборками и тестами." },
+      { id: "73", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Medium] Which MUI component displays a hint text on hover?", a: "Tooltip", e: "MUI Tooltip показывает всплывающую подсказку при наведении курсора." },
+      { id: "74", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Medium] What is mocking in testing?", a: "Replacing a real dependency with a fake", e: "Mocking — подмена реальной зависимости (API/сервиса) контролируемой заглушкой в тестах." },
+      { id: "75", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Easy] What is a route parameter in React Router?", a: "A variable part of the URL path, such as :id", e: "Route parameter (:id / :eventId) — переменная часть URL-пути." },
+      { id: "76", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Easy] Which Gradle command builds a Spring Boot project?", a: "./gradlew build", e: "./gradlew build собирает Spring Boot проект и JAR-файлы." },
+      { id: "77", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Easy] In which folder is the JAR file created by the Gradle build?", a: "build/libs", e: "Gradle складывает собранные JAR-файлы в папку build/libs." },
+      { id: "78", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Medium] What is one advantage of Axios over the Fetch API?", a: "It parses JSON and throws errors for bad statuses", e: "Axios автоматически парсит JSON и отклоняет Promise при ошибках 4xx/5xx." },
+      { id: "79", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Medium] Why is a React Router <Link> preferred over an HTML <a> tag?", a: "It navigates without triggering a full page reload", e: "<Link> переключает маршруты в SPA без полной перезагрузки страницы и потери состояния." },
+      { id: "80", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Medium] A fetch call to the API returns a 404 status but no exception occurs. How should this be handled?", a: "Check response.ok and handle errors manually", e: "fetch() не бросает исключение на 404/500 — нужно проверять response.ok вручную." },
+      { id: "81", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Medium] The token is stored in the browser. Which security risk applies?", a: "Malicious scripts on the page may read it (XSS)", e: "При XSS-атаке вредоносный JS-скрипт на странице может прочитать токен из Web Storage." },
+      { id: "82", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Medium] A child component needs to change data owned by its parent. How is this done?", a: "Call a callback prop passed down by the parent", e: "Ребёнок вызывает callback-функцию, переданную родителем через props." },
+      { id: "83", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Medium] How should the RSVP form respond when safeParse returns success: false?", a: "Show the reported validation issues before sending", e: "При success: false от Zod форму не отправляют, а показывают пользователю найденные ошибки валидации." },
+      { id: "84", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Medium] The API returns 401 Unauthorized for a protected request. What should you check?", a: "Whether a valid token is sent in a header", e: "401 Unauthorized — первым делом проверяют наличие и валидность токена в заголовке Authorization." },
+      { id: "85", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Hard] Why is cors(withDefaults()) kept in the temporary security configuration?", a: "The frontend runs on a different origin than backend", e: "Порт 5173 (React) и порт 8080 (Spring Boot) — разные origins, поэтому CORS нужен даже при permitAll()." },
+      { id: "86", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Easy] What is Axios?", a: "A promise-based HTTP client for JavaScript", e: "Axios — популярный HTTP-клиент для JS/TS на основе промисов." },
+      { id: "87", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Hard] What does the queryKey in useQuery do?", a: "Identifies cached data for refetching", e: "queryKey уникально идентифицирует данные в кэше TanStack Query для обновления и инвалидации." },
+      { id: "88", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Easy] Which prefix must client-side environment variables have in Vite?", a: "VITE_", e: "В Vite клиентскому коду открываются только переменные с префиксом VITE_." },
+      { id: "89", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Medium] What is the difference between authentication and authorization?", a: "Authentication proves identity; authorization sets rights", e: "Authentication = кто ты; Authorization = что тебе разрешено." },
+      { id: "90", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Medium] A new team member must run the project. What is the best way to help them?", a: "Document the setup steps and scripts in README", e: "Шаги установки, переменные и скрипты запуска документируют в README.md." },
+      { id: "91", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Easy] What is the purpose of an interface or type in a React TypeScript app?", a: "To describe the shape of props or data objects", e: "Типы и интерфейсы в TypeScript описывают структуру (shape) пропсов, состояния и объектов данных." },
+      { id: "92", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Medium] A request from the browser to another origin is blocked by the browser. How do you fix it?", a: "Allow the frontend origin in CORS configuration", e: "CORS настраивается на сервере — нужно разрешить origin фронтенда." },
+      { id: "93", cat: "mat_rk2", src: "АПЕЛЛЯЦИЯ", part: "RK2 Frontend", q: "[Hard] What is a race condition in a React component that fetches data?", a: "An older slow response overwrites a newer one", e: "Race condition — старый медленный ответ приходит позже нового и перезаписывает актуальное состояние." },
+      { id: "94", cat: "mat_rk2", src: "АПЕЛЛЯЦИЯ", part: "RK2 Frontend", q: "[Medium] A component re-renders too often and slows the page. What is a common remedy?", a: "Memoize values and reduce state updates", e: "Используют React.memo / useMemo / useCallback и убирают лишние обновления состояния." },
+      { id: "95", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Medium] Which command can be used to test the production build locally?", a: "npm run preview", e: "npm run preview (vite preview) запускает локальный сервер для проверки собранной папки dist/." },
+      { id: "96", cat: "mat_rk2", src: "АПЕЛЛЯЦИЯ", part: "RK2 Frontend", q: "[Easy] What is a React Fragment used for?", a: "Grouping elements without an extra DOM node", e: "React Fragment (<>...</>) объединяет элементы без добавления лишнего <div> в DOM." },
+      { id: "97", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Medium] What is ESLint used for in VS Code?", a: "Finding and flagging problems in JavaScript code", e: "ESLint — линтер (статический анализатор) для поиска ошибок, нарушений правил хуков и стиля кода." },
+      { id: "98", cat: "mat_rk2", src: "АПЕЛЛЯЦИЯ", part: "RK2 Frontend", q: "[Hard] A page makes several API calls and users see old results when they type fast. What helps most?", a: "Debounce input and cancel or ignore stale calls", e: "Debounce (например, 300 мс) + отмена/игнорирование устаревших запросов (AbortController / ignore flag) решают эту проблему." },
+      { id: "99", cat: "mat_rk2", src: "АПЕЛЛЯЦИЯ", part: "RK2 Frontend", q: "[Hard] After deleting a record, the table still shows it. What is the best way to refresh the data?", a: "Invalidate cache or update table state", e: "В React Query вызывают queryClient.invalidateQueries(['cars']), либо иммутабельно фильтруют массив состояния через filter()." },
+      { id: "100", cat: "mat_rk2", src: "АПЕЛЛЯЦИЯ", part: "RK2 Frontend", q: "[Medium] What is the role of the package.json file in a Node.js project?", a: "Lists project metadata, scripts, and dependencies", e: "package.json описывает имя проекта, скрипты (dev, build, test) и список зависимостей." },
+      { id: "101", cat: "mat_rk2", src: "АПЕЛЛЯЦИЯ", part: "RK2 Frontend", q: "[Hard] What is the difference between build-time and runtime configuration?", a: "Build-time is baked in; runtime is read live", e: "Build-time (например, VITE_* в Vite) вшивается в бандл при сборке; runtime (например, SERVER_PORT в Spring Boot) читается при запуске." },
+      { id: "102", cat: "mat_rk2", src: "АПЕЛЛЯЦИЯ", part: "RK2 Frontend", q: "[Easy] What is the CSV file format?", a: "Plain text tabular data separated by commas", e: "CSV (Comma-Separated Values) — простой текстовый формат табличных данных, разделённых запятыми." },
+      { id: "103", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Medium] A password is saved in the database. How should the backend store it?", a: "Hashed with a salted algorithm like BCrypt", e: "Пароли всегда хранятся в виде одностороннего хэша с солью (BCryptPasswordEncoder), никогда не в открытом виде." },
+      { id: "104", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Easy] What is minification of JavaScript code?", a: "Removing whitespace and shortening identifiers", e: "Минификация удаляет пробелы/комментарии и укорачивает имена переменных для уменьшения размера бандла без изменения логики." },
+      { id: "301", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: '[Medium] Which JSX expression shows "High priority" only for high-priority tasks?', a: '{task.priority === "high" && "High priority"}', e: 'Условный рендеринг через &&: строка "High priority" выведется только если task.priority строго равно "high".' },
+      { id: "302", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Easy] Why are environment variables, such as VITE_API_URL, used in the frontend?", a: "To keep the backend URL configurable per environment", e: "Переменные окружения (VITE_API_URL) позволяют подставлять разные адреса API для локальной разработки и продакшна без правки кода." },
+      { id: "303", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Easy] What is type inference in TypeScript?", a: "The compiler deduces a type from an assigned value", e: "Type inference (вывод типов) — компилятор TypeScript сам определяет тип переменной по её начальному значению." },
+      { id: "304", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Hard] A table with 100,000 rows is slow to load. Which approach is best?", a: "Use server-side paging, one request per page", e: "Серверная пагинация (server-side paging) загружает с бэкенда только текущую страницу (например, 20–50 строк), а не все 100 000." },
+      { id: "305", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Medium] How does a virtual machine differ from a container?", a: "A container shares the host OS kernel", e: "Виртуальная машина запускает целую гостевую ОС, а Docker-контейнер использует общее ядро ОС хоста, поэтому он легче и быстрее." },
+      { id: "306", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Easy] What is the best way to find why a component renders wrong data?", a: "Inspect props and state in React or browser DevTools", e: "React DevTools и DevTools браузера позволяют в реальном времени посмотреть текущие props, state и ответы сети." },
+      { id: "307", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Easy] What is the purpose of the OpenWeather API example in the lab?", a: "To practice fetching public data from a REST API", e: "В лабораторной работе OpenWeather API используется для практики отправки HTTP-запросов к публичному REST API и отображения JSON-ответа." },
+      { id: "308", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Medium] What is the typical use of invalidateQueries after a successful mutation?", a: "Mark cached data as stale so it is fetched again", e: "invalidateQueries помечает кэшированный запрос устаревшим, и React Query автоматически перезапрашивает актуальные данные с сервера." },
+      { id: "309", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Easy] What is the main difference between state and props?", a: "Props are read-only inputs; state is internal data", e: "Props передаются от родителя и доступны только для чтения; state — это внутренние изменяемые данные самого компонента." },
+      { id: "310", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Easy] What does the Virtual DOM (VDOM) represent in React?", a: "A lightweight in-memory representation of the real DOM", e: "Virtual DOM — это лёгкая копия реального DOM в оперативной памяти, которую React сравнивает для минимальных обновлений экрана." },
+      { id: "311", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Medium] Which query returns null instead of throwing when no element is found?", a: "queryByText", e: "queryBy* возвращает null, если элемент не найден (удобно для проверки .not.toBeInTheDocument()), тогда как getBy* и findBy* выбрасывают ошибку." },
+      { id: "312", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Easy] Which JSX attribute is used to set a CSS class on an element?", a: "className", e: "В JSX вместо HTML-атрибута class используется className, так как class — зарезервированное ключевое слово JavaScript." },
+      { id: "313", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Medium] What should be done when local development needs a different API URL than the deployed app?", a: "Use separate environment config for dev and deploy", e: "Для локальной разработки и продакшна используют отдельные конфиги окружения (.env / переменные хостинга вроде VITE_API_URL)." },
+      { id: "314", cat: "mat_rk2", src: "АПЕЛЛЯЦИЯ", part: "RK2 Frontend", q: "[Medium] Which AG Grid column property is used to show a custom component, such as a button, in a cell?", a: "cellRenderer", e: "В AG Grid свойство cellRenderer задаёт кастомный компонент (например, кнопку Edit/Delete) внутри ячейки таблицы." },
+      { id: "315", cat: "mat_rk2", src: "АПЕЛЛЯЦИЯ", part: "RK2 Frontend", q: "[Easy] Which declaration correctly types a variable as a number in TypeScript?", a: "let age: number = 25;", e: "В TypeScript тип указывается после имени переменной через двоеточие: let age: number = 25;." },
+      { id: "316", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Easy] Which approach keeps a large component easier to maintain?", a: "Split it into smaller focused components", e: "Декомпозиция на небольшие переиспользуемые компоненты и кастомные хуки упрощает чтение, тестирование и поддержку кода." },
+      { id: "317", cat: "mat_rk2", src: "АПЕЛЛЯЦИЯ", part: "RK2 Frontend", q: "[Easy] What is a nested route?", a: "A child route rendered inside a parent layout", e: "Вложенный маршрут (nested route) отображает дочернюю страницу внутри общего макета родительского маршрута (через <Outlet />)." },
+      { id: "318", cat: "mat_rk2", src: "АПЕЛЛЯЦИЯ", part: "RK2 Frontend", q: "[Easy] What is React Router used for?", a: "Client-side routing and navigation between views", e: "React Router обеспечивает клиентскую маршрутизацию и переходы между страницами SPA без перезагрузки браузера." },
+      { id: "319", cat: "mat_rk2", src: "АПЕЛЛЯЦИЯ", part: "RK2 Frontend", q: "[Easy] What is AG Grid used for in the labs?", a: "Displaying and interacting with tabular data grids", e: "AG Grid — библиотека для отображения интерактивных таблиц с сортировкой, фильтрацией, пагинацией и кастомными ячейками." },
+      { id: "320", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Easy] A developer needs to show a spinner while data loads. What is the common approach?", a: "Keep a loading flag in state and render on it", e: "Обычно заводят boolean-состояние (isLoading) и через условный рендеринг показывают спиннер, пока данные загружаются." },
+      { id: "321", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Medium] What happens if you call a state setter with the same value that the state already has?", a: "React may skip re-rendering the component", e: "React сравнивает новое и старое значение через Object.is; если они совпадают, лишний перерендер пропускается (bail out)." },
+      { id: "322", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Easy] Why does React use the Virtual DOM?", a: "To update only the parts of the DOM that changed", e: "Virtual DOM позволяет сравнить старое и новое дерево (diffing) и точечно обновить только изменившиеся узлы реального DOM." },
+      { id: "323", cat: "mat_rk2", src: "АПЕЛЛЯЦИЯ", part: "RK2 Frontend", q: "[Easy] What is the difference between function and class components?", a: "Functions use Hooks; classes use this.state/lifecycle", e: "Функциональные компоненты используют хуки (useState, useEffect), а классовые — this.state и методы жизненного цикла." },
+      { id: "324", cat: "mat_rk2", src: "АПЕЛЛЯЦИЯ", part: "RK2 Frontend", q: "[Easy] When does the useEffect hook run if its dependency array is empty?", a: "Only once after initial mount (cleanup on unmount)", e: "При пустом массиве зависимостей [] эффект запускается один раз после первого рендера (монтирования), а cleanup — при размонтировании." },
+      { id: "325", cat: "mat_rk2", src: "АПЕЛЛЯЦИЯ", part: "RK2 Frontend", q: "[Easy] What does an API key do when calling a public REST API?", a: "Identifies the client app for quotas or access", e: "API-ключ идентифицирует клиентское приложение для учёта лимитов (квот), аналитики и контроля доступа." },
+      { id: "326", cat: "mat_rk2", src: "АПЕЛЛЯЦИЯ", part: "RK2 Frontend", q: "[Medium] Why is permitting all requests unsafe for a production backend?", a: "It leaves protected endpoints open to unauthorized callers", e: "Если разрешить все запросы (permitAll), любой неавторизованный пользователь сможет читать, изменять или удалять чужие данные." },
+      { id: "327", cat: "mat_rk2", src: "АПЕЛЛЯЦИЯ", part: "RK2 Frontend", q: "[Medium] Why is a production build different from development mode?", a: "It bundles, minifies, optimizes, and omits dev checks", e: "Продакшн-сборка (npm run build) объединяет и минифицирует код, оптимизирует ресурсы и убирает отладочные проверки для максимальной скорости." },
+      { id: "328", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Medium] After DELETE succeeds for id, which filter removes only that task from current?", a: "current.filter((task) => task.id !== id)", e: "filter оставляет элементы, для которых условие истинно: task.id !== id оставит все задачи, КРОМЕ удалённой." },
+      { id: "329", cat: "mat_rk2", src: "АПЕЛЛЯЦИЯ", part: "RK2 Frontend", q: "[Hard] How does the API verify that the signed-in student owns the group?", a: "Backend checks the auth student's ID against the group owner", e: "Проверка прав владения (ownership) всегда делается на бэкенде: сервер сравнивает ID аутентифицированного пользователя с владельцем ресурса." },
+      { id: "330", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Medium] What is the purpose of the Context API?", a: "To share data without passing props down", e: "React Context API позволяет передавать данные (тему, пользователя, язык) вглубь дерева компонентов без ручного проброса props на каждом уровне." },
+      { id: "332", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Easy] What is client-side pagination in a data grid?", a: "All rows are loaded and paged in the browser", e: "При клиентской пагинации все строки загружаются в браузер сразу, а таблица сама разбивает их на страницы без новых запросов к серверу." },
+      { id: "333", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Easy] What is the main benefit of a component-based architecture?", a: "UI parts are reusable and easier to maintain", e: "Компонентная архитектура (как в React) позволяет разбивать интерфейс на независимые переиспользуемые блоки, которые легко поддерживать." },
+      { id: "334", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Medium] What should a frontend do if the server returns a validation error for a form?", a: "Show the error next to the related field", e: "При ошибке валидации с бэкенда (например, 400 Bad Request) нужно сохранить введённые данные и показать понятное сообщение рядом с нужным полем." },
+      { id: "335", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Medium] A user logs out. What must the frontend do with the token?", a: "Remove it from storage and block protected pages", e: "При выходе (logout) фронтенд обязан удалить JWT из sessionStorage/localStorage и закрыть доступ к защищённым маршрутам." },
+      { id: "336", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Medium] An effect fetches data but runs in an endless loop. What is the most likely cause?", a: "The effect sets state it depends on", e: "Если useEffect обновляет состояние, которое указано в его же массиве зависимостей (или массив зависимостей вообще не указан), возникает бесконечный цикл перерендеров." },
+      { id: "337", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Easy] What is Node.js?", a: "A JavaScript runtime for running code on a server", e: "Node.js — серверная среда выполнения JavaScript (на движке V8), используемая для бэкенда и инструментов сборки (npm, Vite)." },
+      { id: "338", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Easy] What is the role of the Stack component in the car dialog form?", a: "Arranges its children in one line with spacing", e: "MUI Stack выстраивает дочерние элементы по одной оси (вертикально или горизонтально) с заданным отступом spacing между ними." },
+      { id: "339", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Medium] How can a developer check that a change did not break existing behavior?", a: "Run the existing automated test suite", e: "Запуск существующих автотестов (регрессионное тестирование) быстро проверяет, не сломало ли изменение ранее работавший функционал." },
+      { id: "340", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Medium] The app works locally but cannot reach the database after deployment. What should you check first?", a: "Network rules and database connection settings", e: "После деплоя частая причина недоступности БД — закрытые порты/firewall (Security Group) или неверные переменные подключения (host, port, credentials)." },
+      { id: "341", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Medium] You want the same environment on every machine and on the server. What helps?", a: "Package the app and its dependencies in a container", e: "Контейнеризация (Docker) упаковывает приложение вместе с нужными версиями библиотек и runtime, гарантируя одинаковую работу везде." },
+      { id: "342", cat: "mat_rk2", src: "БАЗА 100%", part: "RK2 Frontend", q: "[Medium] What is the benefit of caching server data on the client?", a: "Fewer network requests and a faster user interface", e: "Кэширование на клиенте (например, через React Query) сокращает количество повторных запросов к серверу и делает интерфейс заметно быстрее." },
+      { id: "386", cat: "mat_rk2", src: "АПЕЛЛЯЦИЯ", part: "RK2 Frontend", q: "[Medium] Which call matches the type onToggle: (id: number) => void?", a: "onToggle(42)", e: "Функция onToggle ожидает ровно один аргумент типа number — подходит только вызов onToggle(42)." },
+      { id: "387", cat: "mat_rk2", src: "АПЕЛЛЯЦИЯ", part: "RK2 Frontend", q: "[Medium] Which of the following is a good practice for naming test cases?", a: "Describe the expected behavior clearly", e: "Название теста должно чётко описывать проверяемое поведение и ожидаемый результат (например, 'shows error when email is empty')." },
+      { id: "388", cat: "mat_rk2", src: "АПЕЛЛЯЦИЯ", part: "RK2 Frontend", q: "[Easy] Which built-in browser API can be used to send HTTP requests from JavaScript?", a: "fetch", e: "Fetch API (функция fetch()) встроен в современные браузеры и не требует установки сторонних библиотек." },
+      { id: "389", cat: "mat_rk2", src: "АПЕЛЛЯЦИЯ", part: "RK2 Frontend", q: "[Easy] What is server-side paging?", a: "The backend returns only one requested page", e: "При серверной пагинации клиент запрашивает конкретную страницу (?page=1&size=20), и сервер возвращает только этот небольшой срез данных." },
+      { id: "390", cat: "mat_rk2", src: "АПЕЛЛЯЦИЯ", part: "RK2 Frontend", q: "[Medium] Why is a theme used in a UI component library?", a: "Keep colors, spacing, and typography consistent", e: "Тема (например, MUI createTheme) централизует палитру, шрифты и отступы, обеспечивая единый стиль всего приложения." },
+      { id: "391", cat: "mat_rk2", src: "АПЕЛЛЯЦИЯ", part: "RK2 Frontend", q: "[Medium] Users complain that clicking Save twice creates two records. What is a good fix?", a: "Disable Save while pending and guard server-side", e: "Надёжное решение: блокировать кнопку Save на время отправки запроса (isPending) и дополнительно защищаться от дублей на сервере." },
+      { id: "392", cat: "mat_rk2", src: "АПЕЛЛЯЦИЯ", part: "RK2 Frontend", q: "[Medium] A team wants to avoid paying for unused cloud resources. What should they do?", a: "Stop or delete unused services and set alerts", e: "Чтобы не переплачивать за облако (AWS/Render), нужно останавливать или удалять неиспользуемые инстансы и настраивать биллинг-уведомления." },
+      { id: "393", cat: "mat_rk2", src: "АПЕЛЛЯЦИЯ", part: "RK2 Frontend", q: "[Medium] A build fails because of a type error in the code. What is the correct reaction?", a: "Read the error and fix the type mismatch", e: "Ошибка типов на этапе сборки — это защита от багов: нужно прочитать сообщение компилятора и исправить несоответствие типов в коде." },
+      { id: "394", cat: "mat_rk2", src: "АПЕЛЛЯЦИЯ", part: "RK2 Frontend", q: "[Medium] Two developers get different results because of different tool versions. What helps?", a: "Pin tool/dependency versions or use containers", e: "Фиксация версий (lock-файлы, .nvmrc, Gradle Wrapper, Docker-контейнеры) гарантирует одинаковую среду у всех разработчиков." },
+      { id: "395", cat: "mat_rk2", src: "АПЕЛЛЯЦИЯ", part: "RK2 Frontend", q: "[Medium] A list is rendered with map() and React warns about missing keys. What should you do?", a: "Add a stable unique key prop to each item", e: "Каждому элементу списка в map() нужно передать уникальный стабильный проп key (обычно item.id), чтобы React корректно отслеживал изменения." },
+      { id: "396", cat: "mat_rk2", src: "АПЕЛЛЯЦИЯ", part: "RK2 Frontend", q: "[Easy] What does one-way data flow mean in React?", a: "Data flows down from parent to child via props", e: "Однонаправленный поток данных: состояние передаётся сверху вниз от родителя к дочерним компонентам через props, а изменения идут наверх через callback-функции." },
+      { id: "397", cat: "mat_rk2", src: "АПЕЛЛЯЦИЯ", part: "RK2 Frontend", q: "[Medium] What is the difference between client-side rendering and server-side rendering?", a: "CSR builds UI in browser; SSR sends HTML from server", e: "При CSR (React SPA) браузер загружает JS и строит DOM сам; при SSR сервер заранее формирует готовый HTML и отправляет его клиенту." },
+
+      // === SECTION 3: SCREENSHOTS S1-S13 (13) ===
+      { id: "S1", cat: "screenshots", src: "СКРИНШОТ", part: "Platonus", q: "What is dirty checking in Hibernate?", a: "Hibernate automatically tracks changes to managed entities inside a transaction and flushes UPDATE SQL statements on commit without needing save().", e: "Hibernate автоматически отслеживает изменения управляемой (managed) сущности внутри транзакции и сам отправляет UPDATE в БД при commit (без вызова save())." },
+      { id: "S2", cat: "screenshots", src: "СКРИНШОТ", part: "Platonus", q: "What is lazy loading of a route component?", a: "Loading the route component's code only when the user navigates to that route (code splitting).", e: "Загрузка кода компонента/страницы (code splitting) только в момент перехода на этот маршрут, а не при первом открытии сайта." },
+      { id: "S3", cat: "screenshots", src: "СКРИНШОТ", part: "Platonus", q: "When is it appropriate to put data-fetching code inside an effect?", a: "When synchronizing with an external API on mount or dependency change without a dedicated data-fetching library.", e: "Когда нужно загрузить данные с сервера при монтировании компонента или при изменении зависимости (ID, поиска), если нет готовой библиотеки вроде React Query." },
+      { id: "S4", cat: "screenshots", src: "СКРИНШОТ", part: "Platonus", q: "Why is database connection pooling useful?", a: "It reuses existing open database connections to reduce latency and overhead.", e: "Повторное использование уже открытых соединений с БД снижает задержки и нагрузку вместо создания нового соединения на каждый запрос." },
+      { id: "S5", cat: "screenshots", src: "СКРИНШОТ", part: "Platonus", q: "What does it mean when an HTTP request is asynchronous?", a: "It does not block code execution or the UI while waiting for the server response.", e: "Запрос не блокирует выполнение остального кода и интерфейса, пока браузер ждёт ответ от сервера." },
+      { id: "S6", cat: "screenshots", src: "СКРИНШОТ", part: "Platonus", q: "A component shows outdated data after the user clicks a button. Which fix is most likely right?", a: "Update state via the setter or refetch/invalidate cached query data so React re-renders.", e: "Обновить состояние через setter или перезапросить данные (например, invalidateQueries в React Query), чтобы React перерисовал компонент." },
+      { id: "S7", cat: "screenshots", src: "СКРИНШОТ", part: "Platonus", q: "In the CSS box model, what lies between the content and the border?", a: "Padding", e: "Padding — внутренний отступ между содержимым (content) и рамкой (border)." },
+      { id: "S8", cat: "screenshots", src: "СКРИНШОТ", part: "Platonus", q: "What is multi-factor authentication (MFA)?", a: "Requiring two or more different verification factors (e.g., password + one-time code) to verify identity.", e: "Использование двух или более разных факторов подтверждения личности (например, пароль + одноразовый код из SMS/приложения)." },
+      { id: "S9", cat: "screenshots", src: "СКРИНШОТ", part: "Platonus", q: "What is content negotiation in HTTP?", a: "The process where client and server agree on the response format (e.g., JSON, XML) via headers like Accept and Content-Type.", e: "Механизм согласования формата ответа (JSON, XML и т.д.) между клиентом и сервером через заголовки Accept и Content-Type." },
+      { id: "S10", cat: "screenshots", src: "СКРИНШОТ", part: "Platonus", q: "Why is API versioning used?", a: "To introduce breaking changes in an API without breaking existing clients.", e: "Позволяет вносить несовместимые изменения (breaking changes) в API, не ломая работу старых клиентов." },
+      { id: "S11", cat: "screenshots", src: "СКРИНШОТ", part: "Platonus", q: "In OAuth2, what does the authorization server do?", a: "Authenticates the user and issues access tokens after obtaining consent.", e: "Аутентифицирует пользователя и выдаёт токены доступа (access token) после получения согласия." },
+      { id: "S12", cat: "screenshots", src: "СКРИНШОТ", part: "Platonus", q: "In semantic versioning, what does a change of the major number signal?", a: "Incompatible API changes (breaking changes).", e: "Изменение major-версии (например, 1.x.x → 2.0.0) сигнализирует о несовместимых изменениях (breaking changes)." },
+      { id: "S13", cat: "screenshots", src: "СКРИНШОТ", part: "Platonus", q: "What are media queries used for?", a: "Applying different CSS styles based on screen size, resolution, or device features (responsive design).", e: "Применение разных CSS-стилей в зависимости от размера экрана, разрешения или типа устройства (адаптивная вёрстка)." },
+
+      // === SECTION 4: GENERATED RK1 BACKEND (73) ===
+      { id: "105", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Easy] Which Java keyword is used by a class to implement an interface?", a: "implements", e: "Класс реализует интерфейс словом implements, а наследует другой класс словом extends." },
+      { id: "106", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Easy] What is constructor injection in Spring?", a: "Passing dependencies via the constructor", e: "Constructor injection передаёт зависимости через параметры конструктора при создании бина." },
+      { id: "108", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Easy] What is a Java record commonly used for in Spring Boot?", a: "A concise immutable data carrier for DTOs", e: "Java record — компактный неизменяемый класс данных (например, AccountCredentials)." },
+      { id: "109", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Medium] What is the main purpose of a DTO in a REST API?", a: "Define API payloads without JPA entities", e: "DTO отделяет внешний JSON-контракт от внутренних JPA-сущностей (например, скрывая хэш пароля)." },
+      { id: "110", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Easy] Which Java collection does NOT allow duplicate elements?", a: "Set", e: "Set (множество) хранит только уникальные элементы." },
+      { id: "111", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Medium] What does Optional<T> in Java help prevent?", a: "NullPointerException on missing values", e: "Optional<T> (возвращаемый findById) явно моделирует возможное отсутствие значения." },
+      { id: "112", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Easy] What is polymorphism in Java OOP?", a: "Using subclasses through a parent type", e: "Полиморфизм позволяет работать с разными реализациями через общий интерфейс или базовый класс." },
+      { id: "113", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Medium] What does the 'final' keyword mean on a Java field?", a: "It can be assigned once and not reassigned", e: "Ключевое слово final запрещает повторное присваивание поля." },
+      { id: "115", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Easy] What is a primary key in a relational database?", a: "A unique non-null identifier for each row", e: "Primary Key однозначно идентифицирует строку в таблице и не может быть NULL." },
+      { id: "116", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Easy] What is the purpose of a foreign key in SQL?", a: "Link rows and enforce referential integrity", e: "Foreign Key связывает таблицы и гарантирует ссылочную целостность." },
+      { id: "118", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Medium] What does a LEFT JOIN return in SQL?", a: "All left-table rows plus matching right rows", e: "LEFT JOIN возвращает все строки левой таблицы и совпадения из правой (или NULL)." },
+      { id: "119", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Medium] What does Atomicity mean in ACID transactions?", a: "All operations succeed or all roll back", e: "Atomicity — «всё или ничего»: либо вся транзакция фиксируется, либо откатывается целиком." },
+      { id: "120", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Medium] What does Durability mean in ACID transactions?", a: "Committed changes survive crashes or restarts", e: "Durability гарантирует сохранность зафиксированных данных даже после сбоя." },
+      { id: "121", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Medium] What is the main trade-off of adding database indexes?", a: "Faster SELECT reads but slightly slower writes", e: "Индексы ускоряют поиск (SELECT), но замедляют запись (INSERT/UPDATE/DELETE) и занимают место." },
+      { id: "122", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Easy] Which SQL clause sorts query results?", a: "ORDER BY", e: "ORDER BY сортирует результат по возрастанию (ASC) или убыванию (DESC)." },
+      { id: "123", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Medium] How do parameterized queries prevent SQL injection?", a: "They separate SQL syntax from input values", e: "Параметризованные запросы передают ввод отдельно от SQL-кода, поэтому он не может выполниться как SQL." },
+      { id: "124", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Easy] What happens to H2 in-memory data when Spring Boot restarts?", a: "All in-memory data is wiped on restart", e: "H2 in-memory (jdbc:h2:mem:...) хранит данные только в RAM и очищается при перезапуске." },
+      { id: "125", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Medium] What is database normalization aimed at?", a: "Reduce redundancy and prevent anomalies", e: "Нормализация устраняет избыточное дублирование и аномалии вставки/обновления/удаления." },
+      { id: "126", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Easy] Which SQL keyword removes duplicate rows from a SELECT result?", a: "DISTINCT", e: "SELECT DISTINCT исключает повторяющиеся строки из результата." },
+      { id: "128", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Easy] What is a Spring Bean?", a: "An object managed by the Spring IoC container", e: "Spring Bean — объект, созданием и жизненным циклом которого управляет контейнер Spring." },
+      { id: "129", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Easy] What is the default scope of a Spring Bean?", a: "singleton", e: "По умолчанию Spring-бины имеют scope singleton (один экземпляр на контейнер)." },
+      { id: "130", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Easy] What is CommandLineRunner used for in Spring Boot?", a: "Running startup code such as seeding demo data", e: "CommandLineRunner запускает код сразу после старта приложения (например, заполнение тестовых машин)." },
+      { id: "131", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Easy] What does @RestController combine in Spring MVC?", a: "@Controller and @ResponseBody", e: "@RestController = @Controller + @ResponseBody (сериализация возвращаемых объектов в JSON)." },
+      { id: "132", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Medium] Which property sets the base path for Spring Data REST endpoints?", a: "spring.data.rest.base-path=/api", e: "spring.data.rest.base-path=/api добавляет префикс /api ко всем эндпоинтам Spring Data REST." },
+      { id: "133", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Medium] What is the purpose of Spring Profiles (dev, prod)?", a: "Switch environment settings without code edits", e: "Spring Profiles разделяют настройки разных окружений (H2 в dev, MariaDB/PostgreSQL в prod)." },
+      { id: "134", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Medium] How do the regular .jar and -plain.jar from Gradle differ?", a: "Regular .jar is executable; -plain.jar is not", e: "Обычный .jar (bootJar) запускается через java -jar, а -plain.jar содержит только скомпилированные классы без зависимостей." },
+      { id: "135", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Medium] What does @Bean inside a @Configuration class do?", a: "Registers the return value as a Spring bean", e: "@Bean регистрирует возвращаемый методом объект как бин в контексте Spring." },
+      { id: "136", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Easy] What is ORM (such as Hibernate / JPA)?", a: "Mapping Java entity classes to database tables", e: "ORM связывает Java-классы (@Entity) с таблицами и столбцами реляционной БД." },
+      { id: "137", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Easy] Why does a JPA @Entity class require a no-arg constructor?", a: "Hibernate instantiates entities via reflection", e: "JPA/Hibernate создаёт объекты сущностей через рефлексию при чтении строк из БД." },
+      { id: "138", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Medium] What does FetchType.LAZY mean on a JPA relationship?", a: "Load the related entity only when accessed", e: "LAZY («ленивая загрузка») подгружает связанную сущность из БД только при обращении к ней." },
+      { id: "139", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Medium] What does cascade = CascadeType.ALL on @OneToMany do?", a: "Propagates persistence actions to children", e: "CascadeType.ALL распространяет save/update/delete с родителя на дочерние сущности." },
+      { id: "140", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Medium] What problem does @JsonIgnore solve in bidirectional JPA entities?", a: "Prevents infinite JSON recursion loops", e: "@JsonIgnore разрывает циклическую ссылку Owner ↔ Car при сериализации в JSON." },
+      { id: "141", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Easy] What is the main benefit of extending JpaRepository?", a: "Auto-generated CRUD and derived query methods", e: "Spring Data JPA сам генерирует CRUD-методы и запросы по имени метода." },
+      { id: "142", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Medium] What does declaring `List<Car> findByBrand(String brand)` in CarRepository do?", a: "Spring derives a query filtering by brand", e: "Derived query method: Spring сам генерирует запрос WHERE brand = ?." },
+      { id: "143", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Medium] Where are foreign keys stored for a @ManyToMany relationship?", a: "In a separate join table linking both sides", e: "Связь @ManyToMany реализуется через промежуточную join-таблицу с внешними ключами обеих сторон." },
+      { id: "144", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Medium] What does @Transactional ensure on a Spring service method?", a: "Commits all DB work or rolls back on error", e: "@Transactional выполняет все операции БД в одной транзакции (commit при успехе, rollback при ошибке)." },
+      { id: "146", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Easy] What does spring.jpa.show-sql=true do?", a: "Logs Hibernate SQL statements to console", e: "Выводит выполняемые Hibernate SQL-запросы в консоль для отладки." },
+      { id: "150", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Medium] Which annotation triggers Bean Validation on a @RequestBody parameter?", a: "@Valid", e: "@Valid запускает проверку аннотаций @NotBlank, @Email, @Min и др." },
+      { id: "151", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Medium] How does @NotBlank differ from @NotEmpty in Bean Validation?", a: "@NotBlank also rejects whitespace-only strings", e: '@NotBlank отклоняет null, "" и строки из одних пробелов "   ".' },
+      { id: "153", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Easy] Which HTTP status code indicates a resource was created by POST?", a: "201 Created", e: "201 Created — стандартный статус при успешном создании ресурса." },
+      { id: "154", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Easy] Which HTTP status code is common for a successful DELETE with empty body?", a: "204 No Content", e: "204 No Content — запрос выполнен успешно, тело ответа отсутствует." },
+      { id: "155", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Medium] Which HTTP methods are considered idempotent?", a: "GET, PUT, and DELETE", e: "GET, PUT и DELETE идемпотентны (повторный вызов даёт то же состояние), а POST создаёт новые записи." },
+      { id: "156", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Easy] What does HTTP 404 Not Found indicate?", a: "The requested resource does not exist", e: "404 Not Found — запрошенный путь или запись с таким ID не найдены." },
+      { id: "157", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Medium] What does HTTP 409 Conflict commonly indicate?", a: "A state conflict like a duplicate key", e: "409 Conflict возвращается при конфликте состояния (например, дубликат email)." },
+      { id: "158", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Easy] What is OpenAPI / Swagger UI used for in Spring Boot?", a: "Generating interactive REST API docs", e: "Swagger UI / OpenAPI документирует REST-эндпоинты и позволяет тестировать их в браузере." },
+      { id: "159", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Medium] Why return ResponseEntity<T> from a Spring MVC controller?", a: "To control HTTP status, headers, and body", e: "ResponseEntity даёт полный контроль над статус-кодом, заголовками (Authorization) и телом ответа." },
+      { id: "163", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Medium] Why set SessionCreationPolicy.STATELESS in Spring Security with JWT?", a: "Avoid server HTTP sessions; rely on JWT", e: "STATELESS отключает серверные HTTP-сессии — авторизация идёт только по JWT в каждом запросе." },
+      { id: "164", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Medium] Why is CSRF often disabled in a stateless JWT REST API?", a: "Auth uses explicit headers instead of cookies", e: "CSRF атакует автоматические cookies; при передаче JWT в заголовке Authorization эта атака неприменима." },
+      { id: "165", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Medium] What does the custom JWT AuthenticationFilter do on each request?", a: "Validates JWT and sets SecurityContext", e: "AuthenticationFilter проверяет токен из заголовка Authorization и помещает пользователя в SecurityContextHolder." },
+      { id: "166", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Medium] What is the role of AuthenticationEntryPoint in Spring Security?", a: "Returns 401 on unauthenticated access", e: "AuthenticationEntryPoint возвращает REST-клиенту чистый 401 Unauthorized вместо редиректа на HTML-логин." },
+      { id: "167", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Medium] Why must 'Authorization' be in CORS exposedHeaders when /login returns JWT there?", a: "Browsers hide non-simple headers from JS by default", e: "Без Access-Control-Expose-Headers: Authorization браузер не даст JS прочитать заголовок ответа." },
+      { id: "168", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Easy] What is vertical scaling (scale up)?", a: "Adding more CPU or RAM to one server", e: "Vertical scaling — усиление одного сервера (CPU/RAM); добавление новых серверов — horizontal scaling." },
+      { id: "169", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Medium] What is the role of a load balancer?", a: "Distributes traffic across server instances", e: "Load balancer распределяет трафик между несколькими экземплярами бэкенда." },
+      { id: "170", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Medium] What is a reverse proxy (like Nginx in Elastic Beanstalk)?", a: "Forwards client traffic to backend ports", e: "Reverse proxy принимает внешние запросы и проксирует их на внутренний порт приложения." },
+      { id: "171", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Medium] What is the main goal of caching frequently read data?", a: "Reduce database load and lower response latency", e: "Кэширование снижает нагрузку на БД и ускоряет выдачу частых запросов." },
+      { id: "172", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Medium] What is @DataJpaTest used for in Spring Boot?", a: "Testing only the JPA repository layer", e: "@DataJpaTest поднимает только слой JPA/репозиториев для быстрых тестов БД." },
+      { id: "173", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Medium] What is MockMvc used for in Spring Boot tests?", a: "Simulating HTTP calls to MVC controllers", e: "MockMvc тестирует контроллеры и фильтры безопасности без поднятия реального сетевого порта." },
+      { id: "174", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Easy] What does HTTP 500 Internal Server Error mean?", a: "An unexpected error occurred on the server", e: "500 Internal Server Error — непредвиденный сбой на стороне сервера." },
+      { id: "175", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Medium] What is a CORS preflight request?", a: "An automatic OPTIONS check before requests", e: "Preflight — автоматический OPTIONS-запрос браузера перед PUT/DELETE/Authorization для проверки CORS." },
+      { id: "177", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Easy] What does UserDetailsService do in Spring Security?", a: "Loads user credentials and roles for login", e: "UserDetailsService (loadUserByUsername) загружает пользователя из БД для проверки пароля." },
+      { id: "178", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Medium] How do monolith and microservices architectures differ?", a: "Monolith deploys as one; microservices split", e: "Монолит деплоится целиком как единое приложение, а микросервисы — как независимые сервисы." },
+      { id: "179", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Medium] What is pagination in a REST API (e.g., ?page=0&size=10)?", a: "Returning large datasets in smaller page chunks", e: "Пагинация отдаёт данные порциями, снижая нагрузку на БД, сеть и браузер." },
+      { id: "180", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Easy] Which HTTP header carries a Bearer JWT token?", a: "Authorization: Bearer <token>", e: "Стандарт передачи JWT — заголовок Authorization: Bearer <token>." },
+      { id: "181", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Medium] Where are entity links located in Spring Data REST HAL/JSON?", a: "Inside the _links object (_links.self.href)", e: "Spring Data REST (HAL/JSON) помещает HATEOAS-ссылки в объект _links." },
+      { id: "182", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Easy] What is the purpose of the Gradle wrapper (./gradlew)?", a: "Runs builds with one consistent Gradle version", e: "Gradle Wrapper гарантирует одинаковую версию Gradle на всех компьютерах и серверах CI." },
+      { id: "183", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Medium] Which Bean Validation annotation checks for a valid email format?", a: "@Email", e: "@Email проверяет соответствие строки формату электронной почты." },
+      { id: "184", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Medium] What does Isolation mean in ACID database transactions?", a: "Concurrent transactions do not leak partial state", e: "Isolation гарантирует, что параллельные транзакции не видят незафиксированных промежуточных изменений друг друга." },
+      { id: "185", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Medium] How do HTTP 401 and HTTP 403 differ?", a: "401 means unauthenticated; 403 means forbidden", e: "401 = не вошёл / невалидный токен; 403 = вошёл, но прав доступа нет." },
+      { id: "186", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Medium] What does @GeneratedValue on a JPA @Id field do?", a: "Auto-generates primary key values on persist", e: "@GeneratedValue автоматически генерирует уникальный ID при сохранении сущности." },
+      { id: "187", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: '[Medium] What does @JoinColumn(name = "owner") specify in JPA?', a: "The foreign key column name in the owning table", e: "@JoinColumn задаёт имя столбца внешнего ключа в таблице." },
+      { id: "189", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Easy] Which HTTP method retrieves a resource without changing server state?", a: "GET", e: "GET — безопасный метод чтения данных." },
+      { id: "398", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Easy] Why is a Java exception thrown?", a: "To signal an error or abnormal runtime condition", e: "⚠️ Сомнительный: вопрос, возможно, из реальной базы Platonus, а варианты ответа, скорее всего, сгенерированы. Исключения в Java выбрасываются для сигнализации об ошибке или нештатном состоянии во время выполнения программы." },
+      { id: "399", cat: "gen_rk1", src: "СГЕНЕРИРОВАНО", part: "RK1 Backend", q: "[Easy] Which SQL statement changes existing row values?", a: "UPDATE", e: "⚠️ Сомнительный: вопрос, возможно, из реальной базы Platonus, а варианты ответа, скорее всего, сгенерированы. SQL-оператор UPDATE table SET col = val WHERE ... изменяет значения в уже существующих строках таблицы." },
+
+      // === SECTION 5: GENERATED RK2 FRONTEND & DEVOPS (80) ===
+      { id: "202", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Easy] Why must React component names start with an uppercase letter?", a: "JSX treats lowercase as built-in HTML tags", e: "Теги с маленькой буквы JSX считает стандартными HTML-тегами (<div>), а с заглавной — React-компонентами." },
+      { id: "205", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Medium] What is 'lifting state up' in React?", a: "Moving shared state to a common parent", e: "Lifting state up переносит общее состояние в ближайшего общего родителя для синхронизации детей." },
+      { id: "206", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Medium] What is 'prop drilling' in React?", a: "Passing props through unused middle layers", e: "Prop drilling — передача пропсов через несколько промежуточных компонентов, которым они не нужны." },
+      { id: "207", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Medium] Why is using the array index as a React key risky for dynamic lists?", a: "Shifting indexes mix up item identity/state", e: "При вставке/удалении индексы сдвигаются, и React может перепутать состояние элементов списка." },
+      { id: "208", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Medium] What happens if you write onClick={handleClick()} instead of onClick={handleClick}?", a: "handleClick runs immediately during render", e: "Скобки () вызывают функцию прямо во время рендера, а не при клике." },
+      { id: "209", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Medium] What does event.stopPropagation() do?", a: "Stops event bubbling to parent elements", e: "stopPropagation() останавливает всплытие события вверх по DOM (а preventDefault() — стандартное действие браузера)." },
+      { id: "210", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Medium] What is React.StrictMode used for in development?", a: "Highlights side-effect bugs in dev mode", e: "StrictMode работает только в dev-режиме и помогает находить нечистые рендеры и забытые cleanup-функции." },
+      { id: "211", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Medium] What does React.memo(Component) do?", a: "Skips re-render when props are unchanged", e: "React.memo пропускает повторный рендер компонента, если его props остались прежними." },
+      { id: "212", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Medium] How do useMemo and useCallback differ?", a: "useMemo caches values; useCallback caches fns", e: "useMemo мемоизирует вычисленный результат, а useCallback — саму ссылку на функцию." },
+      { id: "213", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Medium] Why is setCount(prev => prev + 1) safer for sequential updates?", a: "It always uses the latest queued state value", e: "Обновления состояния асинхронны и батчатся; функциональная форма prev => prev + 1 всегда берёт актуальное значение." },
+      { id: "214", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Easy] What is conditional rendering in React?", a: "Showing different JSX based on state or props", e: "Условный рендеринг выбирает ветку UI (if, ? :, &&) в зависимости от текущего состояния." },
+      { id: "215", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Medium] How do you immutably update one field of an object in state?", a: "setCar({ ...car, [name]: value })", e: "Spread-оператор { ...car, [name]: value } создаёт новый объект без мутации старого." },
+      { id: "216", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Easy] What is an uncontrolled component in a React form?", a: "An input managed by the DOM and read via ref", e: "В uncontrolled-инпуте значение хранится в DOM и читается через useRef, а не в React state." },
+      { id: "217", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Medium] Where must React hooks always be called?", a: "At top level of components or custom hooks", e: "Правила хуков: только на верхнем уровне функциональных компонентов или кастомных хуков." },
+      { id: "218", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Medium] Why must hooks never be called inside an if-statement?", a: "React tracks hook states by exact call order", e: "React сопоставляет хуки между рендерами по строгому порядку вызова." },
+      { id: "220", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Medium] When does a useEffect cleanup function execute?", a: "Before the effect re-runs and on unmount", e: "Cleanup выполняется перед каждым повторным запуском эффекта и при размонтировании." },
+      { id: "222", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Easy] What is a common use of the useRef hook?", a: "Focusing a DOM input or storing a ref", e: "useRef даёт прямой доступ к DOM-элементу (focus) и хранит значение без перерисовки." },
+      { id: "223", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Medium] Does changing ref.current trigger a React re-render?", a: "No, it persists without triggering a re-render", e: "Мутация ref.current сохраняется между рендерами, но не вызывает перерисовку." },
+      { id: "224", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Easy] Which two APIs create and consume a React Context?", a: "createContext() and useContext()", e: "createContext() создаёт контекст (с Provider), а useContext() читает его значение." },
+      { id: "225", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Easy] What does `?` mean in `type HelloProps = { name: string; age?: number }`?", a: "The age property is optional when passed", e: "Знак вопроса (?) делает свойство необязательным (optional)." },
+      { id: "227", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Medium] Why write `useState<Repository[]>([])` with a generic in TypeScript?", a: "TS cannot infer element types from an empty []", e: "По пустому [] TypeScript не знает тип элементов (выведет never[]), поэтому указывают дженерик <Repository[]>." },
+      { id: "228", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Easy] What is a union type like `'low' | 'medium' | 'high'` in TypeScript?", a: "A type allowing one of specific values", e: "Union type ограничивает переменную одним из перечисленных типов или литералов." },
+      { id: "229", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Medium] Why should the `any` type generally be avoided in TypeScript?", a: "It disables static type checks for it", e: "Тип any отключает проверку типов, пропуская ошибки в рантайм." },
+      { id: "230", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Easy] Which TypeScript event type fits a form's onSubmit handler?", a: "React.FormEvent<HTMLFormElement>", e: "Для <form onSubmit={...}> используется тип React.FormEvent<HTMLFormElement>." },
+      { id: "231", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Easy] What are the three states of a JavaScript Promise?", a: "Pending, Fulfilled, and Rejected", e: "Состояния промиса: pending (ожидание), fulfilled (успех), rejected (ошибка)." },
+      { id: "232", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Medium] Why does `fetch(url, { mode: 'no-cors' })` fail to fix a CORS error?", a: "It yields an opaque response JS cannot read", e: "mode: 'no-cors' даёт непрозрачный (opaque) ответ, из которого JS не может прочитать данные." },
+      { id: "233", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Medium] How do useQuery and useMutation differ in TanStack Query?", a: "useQuery reads; useMutation modifies data", e: "useQuery — чтение и кэширование (GET); useMutation — изменение данных (POST/PUT/PATCH/DELETE)." },
+      { id: "235", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Easy] Why wrap the app in `<QueryClientProvider client={queryClient}>`?", a: "Provides the shared QueryClient via Context", e: "QueryClientProvider передаёт общий экземпляр QueryClient всем вложенным компонентам." },
+      { id: "236", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Medium] Why set `retry: false` on QueryClient in unit tests?", a: "Avoids 3 default retries slowing down tests", e: "По умолчанию React Query повторяет упавший запрос 3 раза — в тестах retry: false предотвращает таймауты." },
+      { id: "237", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Medium] What is AbortController used for with fetch() in useEffect?", a: "Cancels an in-flight request during cleanup", e: "AbortController отменяет устаревший запрос в cleanup-функции useEffect." },
+      { id: "238", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Medium] What are Axios interceptors used for?", a: "Modify requests/responses globally before .then", e: "Interceptors перехватывают запросы/ответы глобально (например, для автоматической вставки JWT)." },
+      { id: "239", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Medium] Why bundle `{ car, url }` into `CarEntry` for React Query's `mutate()`?", a: "mutate() accepts only a single parameter", e: "Функция mutate() в React Query принимает один аргумент, поэтому car и url объединяют в объект CarEntry." },
+      { id: "240", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Medium] How do sessionStorage and localStorage differ?", a: "sessionStorage clears on tab close; local persists", e: "sessionStorage очищается при закрытии вкладки, а localStorage сохраняется между перезапусками браузера." },
+      { id: "241", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Medium] Why route calls needing a private third-party API key through a backend proxy?", a: "Client code is public; proxy hides secrets", e: "Всё, что попадает в браузер, видно пользователю; секретные ключи должны жить на бэкенде/прокси." },
+      { id: "242", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Easy] Why send `Content-Type: application/json` on POST/PUT requests?", a: "Tells the server to parse the body as JSON", e: "Заголовок Content-Type: application/json указывает серверу формат тела запроса." },
+      { id: "243", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: '[Easy] In React Router v6, what does `<Route path="*" element={<PageNotFound />} />` match?', a: "Any unmatched URL path as a 404 fallback", e: 'Wildcard path="*" перехватывает любые несуществующие маршруты (страница 404).' },
+      { id: "244", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Easy] Which React Router hook reads dynamic URL params like :eventId?", a: "useParams()", e: "useParams() возвращает объект с параметрами маршрута (например, eventId)." },
+      { id: "245", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Easy] Which React Router hook performs programmatic navigation?", a: "useNavigate()", e: "useNavigate() возвращает функцию navigate('/path') для программного перехода." },
+      { id: "246", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Medium] Why pass `getRowId={row => row._links.self.href}` to MUI DataGrid?", a: "DataGrid needs a unique ID not named 'id'", e: "Spring Data REST скрывает числовой id, поэтому для уникального ID строки DataGrid используют _links.self.href." },
+      { id: "247", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Easy] Which MUI DataGrid prop enables the built-in toolbar with CSV Export?", a: "slots={{ toolbar: GridToolbar }}", e: "slots={{ toolbar: GridToolbar }} включает панель инструментов с экспортом в CSV." },
+      { id: "248", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: '[Easy] What does `aria-label="delete"` do on an icon-only MUI IconButton?', a: "Provides an accessible name for screen readers", e: "aria-label задаёт доступное имя кнопки без видимого текста для скринридеров и тестов." },
+      { id: "249", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Easy] What does `<CssBaseline />` from Material UI do?", a: "Normalizes browser defaults and theme base", e: "CssBaseline выравнивает базовые стили разных браузеров и применяет фон/текст текущей темы MUI." },
+      { id: "250", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Medium] Why should color NEVER be the only cue for UI status?", a: "Color-blind and screen-reader users need text", e: "Правило доступности (a11y): всегда дублируйте цвет текстом, иконкой или подписью." },
+      { id: "251", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Easy] How do MUI `<Alert>` and `<Dialog>` differ?", a: "Alert shows inline feedback; Dialog opens a modal", e: "Alert — встроенное уведомление (error/success/info), а Dialog — модальное окно." },
+      { id: "252", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Easy] What is Zod's role when used with React Hook Form?", a: "Defines reusable validation schemas", e: "Zod описывает и проверяет схемы данных (z.object, safeParse), а React Hook Form управляет формой." },
+      { id: "253", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Easy] Which MUI component displays compact metadata such as a course tag 'React'?", a: "Chip", e: "MUI Chip идеально подходит для компактных меток/тегов (например, название курса или приоритет)." },
+      { id: "254", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: '[Medium] Why use `<Typography variant="h4" component="h1">` in MUI?', a: "Separates visual style from semantic tag", e: "variant управляет внешним видом, а component — семантическим HTML-тегом (<h1>)." },
+      { id: "255", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Easy] Why is Vitest commonly chosen for Vite-based React projects?", a: "Native Vite integration with a Jest-like API", e: "Vitest нативно использует конфиг Vite и сохраняет знакомый API Jest (describe, test, expect)." },
+      { id: "256", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Medium] How do getBy, queryBy, and findBy differ in React Testing Library?", a: "getBy throws; queryBy returns null; findBy awaits", e: "getBy бросает ошибку, если нет элемента; queryBy возвращает null; findBy ждёт асинхронно." },
+      { id: "257", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Medium] Which query asserts that an element is NOT in the document?", a: "queryByText", e: "Только queryBy... возвращает null вместо исключения, позволяя проверить .not.toBeInTheDocument()." },
+      { id: "258", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Medium] Why is user-event preferred over fireEvent in React Testing Library?", a: "Simulates real interactions like focus/typing", e: "user-event воспроизводит полную цепочку реальных действий браузера (фокус, нажатие клавиш, ввод)." },
+      { id: "259", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Easy] Why configure `environment: 'jsdom'` in vite.config.ts?", a: "Simulates browser DOM APIs in Node tests", e: "jsdom создаёт виртуальный DOM браузера (document, window) внутри Node.js." },
+      { id: "260", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Easy] What is End-to-End (E2E) testing, and which tools are common?", a: "Full-flow browser testing (Cypress/Playwright)", e: "E2E-тесты проверяют весь сценарий работы приложения в реальном браузере (Cypress, Playwright)." },
+      { id: "261", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Medium] Why avoid querying `.MuiButton-root` in component tests?", a: "Users don't see CSS classes and they change", e: "Тесты должны опираться на видимый интерфейс (role, label, text), а не на хрупкие CSS-классы." },
+      { id: "262", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Easy] What does the `/i` flag in `getByText(/Car Shop/i)` mean?", a: "Case-insensitive regular expression match", e: "Флаг i делает поиск регулярным выражением нечувствительным к регистру." },
+      { id: "263", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Medium] What is MSW (Mock Service Worker) used for in tests?", a: "Intercepts network calls with mock data", e: "MSW перехватывает HTTP-запросы в тестах и возвращает заданные мок-ответы без реального сервера." },
+      { id: "264", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Easy] What do `beforeEach` and `afterEach` do in Vitest?", a: "Run setup or cleanup before/after each test", e: "beforeEach / afterEach запускают подготовку или очистку до/после каждого теста." },
+      { id: "265", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Easy] How do a Docker image and a Docker container differ?", a: "Image is a template; container is running", e: "Образ (image) — неизменяемый шаблон; контейнер (container) — запущенный экземпляр образа." },
+      { id: "266", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Easy] What does the `FROM` instruction in a Dockerfile specify?", a: "The base image to build the new image from", e: "FROM указывает базовый образ (например, eclipse-temurin:21-jdk-alpine)." },
+      { id: "267", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: '[Easy] What does `ENTRYPOINT ["java", "-jar", "/app.jar"]` define?', a: "Main command run on container startup", e: "ENTRYPOINT задаёт главную команду запуска приложения при старте контейнера." },
+      { id: "268", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Medium] In `docker run -p 8080:8080 -d carbackend`, what do `-p` and `-d` mean?", a: "-p maps host:container ports; -d runs detached", e: "-p пробрасывает порт хоста в порт контейнера, -d запускает контейнер в фоновом режиме." },
+      { id: "269", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Easy] Which Docker command builds an image tagged 'carbackend' from the current folder?", a: "docker build -t carbackend .", e: "docker build -t carbackend . собирает образ из Dockerfile в текущей папке." },
+      { id: "270", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Easy] Which command views console logs of a running container named 'carapp'?", a: "docker logs carapp", e: "docker logs <имя> показывает логи запущенного контейнера." },
+      { id: "271", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Medium] Why use a multi-stage Dockerfile (JDK build → JRE runtime)?", a: "Produces a smaller final runtime image", e: "Multi-stage сборка оставляет в финальном образе только лёгкий JRE и готовый .jar без исходников и Gradle." },
+      { id: "272", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Easy] What is Amazon RDS used for?", a: "Hosting managed relational databases in AWS", e: "Amazon RDS — управляемый сервис реляционных БД (MariaDB, PostgreSQL, MySQL) в AWS." },
+      { id: "273", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Medium] Why set `SERVER_PORT=5000` in AWS Elastic Beanstalk?", a: "Its Nginx reverse proxy forwards to port 5000", e: "Nginx в Elastic Beanstalk по умолчанию перенаправляет трафик на внутренний порт 5000." },
+      { id: "274", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Easy] Which bundler does Vite use for production builds in `dist/`?", a: "Rollup", e: "Для production-сборки (npm run build) Vite использует Rollup." },
+      { id: "275", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Easy] What is `.gitignore` used for?", a: "Lists untracked files Git should ignore", e: ".gitignore исключает из Git node_modules/, dist/, build/ и секретные .env файлы." },
+      { id: "276", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Easy] What does `git pull` do?", a: "Fetches remote commits and merges them", e: "git pull = git fetch + git merge (забирает новые коммиты с сервера в текущую ветку)." },
+      { id: "277", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Medium] Why should `node_modules/` NOT be committed to Git?", a: "It is huge and reproducible via npm install", e: "node_modules слишком тяжёлая и легко восстанавливается командой npm install по package-lock.json." },
+      { id: "278", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Medium] What is the purpose of `package-lock.json`?", a: "Locks exact dependency versions for installs", e: "package-lock.json фиксирует точные версии всех пакетов для воспроизводимых сборок." },
+      { id: "279", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Medium] What is Continuous Deployment (CD)?", a: "Auto-deploying changes that pass CI tests", e: "CD автоматически выкладывает в продакшен изменения, прошедшие сборку и тесты CI." },
+      { id: "280", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Medium] What happens if an HTTPS Netlify page calls an insecure `http://` API?", a: "The browser blocks it as Mixed Content", e: "HTTPS-страница не может вызывать небезопасный HTTP API — браузер блокирует Mixed Content." },
+      { id: "281", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Easy] What is `docker-compose.yml` used for?", a: "Defining and running multi-container apps", e: "Docker Compose описывает и запускает связку нескольких контейнеров (например, БД + бэкенд)." },
+      { id: "282", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Medium] What is Hot Module Replacement (HMR) in Vite?", a: "Applies edited modules live without full reload", e: "HMR мгновенно обновляет изменённые модули в браузере без перезагрузки вкладки." },
+      { id: "283", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Medium] What is tree-shaking in a frontend production build?", a: "Removing unused dead code from the bundle", e: "Tree-shaking вырезает неиспользуемый код из финального бандла, уменьшая его размер." },
+      { id: "284", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Easy] Which Chrome DevTools tab inspects Session Storage and Local Storage?", a: "Application", e: "Во вкладке Application хранятся Session Storage, Local Storage и Cookies." },
+      { id: "285", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Medium] What are the standard Netlify settings for a Vite React app?", a: "Build: npm run build | Publish: dist", e: "Для Vite на Netlify: Build command = npm run build, Publish directory = dist." },
+      { id: "400", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Medium] A test calls a REST API and sometimes fails because of the network. What is the best fix?", a: "Mock API calls so tests run without real network", e: "⚠️ Сомнительный: вопрос, возможно, из реальной базы Platonus, а варианты ответа, скорее всего, сгенерированы. Сетевые запросы в unit/component тестах нужно мокать (например, vi.mock / MSW), чтобы тесты были быстрыми и стабильными." },
+      { id: "401", cat: "gen_rk2", src: "СГЕНЕРИРОВАНО", part: "RK2 Frontend", q: "[Easy] What does it mean that an HTTP request is asynchronous?", a: "It does not block execution while waiting for reply", e: "⚠️ Сомнительный: вопрос, возможно, из реальной базы Platonus, а варианты ответа, скорее всего, сгенерированы. Асинхронный HTTP-запрос (fetch / axios) не блокирует главный поток браузера, пока ждёт ответ от сервера." }
+    ];
+
+    const STORAGE_KEY = 'sft6314_flashcards_progress_v1';
+    const DECK_SIZE = 30;
+
+    // Load saved progress: { [cardId]: 'known' | 'review' }
+    let progress = {};
+    try {
+      progress = JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}') || {};
+    } catch {
+      progress = {};
+    }
+
+    function saveProgress() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(progress));
+      } catch {}
+    }
+
+    // App State
+    let activeFilter = 'all';
+    let searchQuery = '';
+    let currentDeckCards = [];
+    let currentDeckTitle = '';
+    let currentIndex = 0;
+    let isFlipped = false;
+    let modalCallback = null;
+
+    // Filter Definitions
+    const FILTERS = [
+      { id: 'all', label: 'Все' },
+      { id: 'mat_rk1', label: 'Материал RK1' },
+      { id: 'mat_rk2', label: 'Материал RK2' },
+      { id: 'screenshots', label: 'Скриншоты S1–S13' },
+      { id: 'gen_rk1', label: 'Сгенерировано RK1' },
+      { id: 'gen_rk2', label: 'Сгенерировано RK2' },
+      { id: 'review', label: '🔁 Нужно повторить' }
+    ];
+
+    // DOM Elements
+    const homeView = document.getElementById('homeView');
+    const studyView = document.getElementById('studyView');
+    const toggleStudyViewBtn = document.getElementById('toggleStudyViewBtn');
+    const filterPills = document.getElementById('filterPills');
+    const decksGrid = document.getElementById('decksGrid');
+    const emptyDecksMsg = document.getElementById('emptyDecksMsg');
+    const deckCountLabel = document.getElementById('deckCountLabel');
+    const searchInput = document.getElementById('searchInput');
+    const clearSearchBtn = document.getElementById('clearSearchBtn');
+    const flipCard = document.getElementById('flipCard');
+
+    // Helpers
+    function getFilteredCards() {
+      const q = searchQuery.trim().toLowerCase();
+      return ALL_CARDS.filter(card => {
+        if (activeFilter === 'review' && progress[card.id] !== 'review') return false;
+        if (activeFilter !== 'all' && activeFilter !== 'review' && card.cat !== activeFilter) return false;
+        if (q) {
+          const hay = `${card.id} ${card.q} ${card.a} ${card.e} ${card.part} ${card.src}`.toLowerCase();
+          return hay.includes(q);
+        }
+        return true;
+      });
+    }
+
+    function chunkCards(cards, size) {
+      const chunks = [];
+      for (let i = 0; i < cards.length; i += size) {
+        chunks.push(cards.slice(i, i + size));
+      }
+      return chunks;
+    }
+
+    function shuffle(arr) {
+      const copy = arr.slice();
+      for (let i = copy.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [copy[i], copy[j]] = [copy[j], copy[i]];
+      }
+      return copy;
+    }
+
+    function updateGlobalStats() {
+      const total = ALL_CARDS.length;
+      let known = 0;
+      let review = 0;
+      ALL_CARDS.forEach(c => {
+        if (progress[c.id] === 'known') known++;
+        else if (progress[c.id] === 'review') review++;
+      });
+      const pct = total ? Math.round((known / total) * 100) : 0;
+      document.getElementById('globalProgressPill').textContent = `Выучено: ${known} / ${total} (${pct}%)`;
+      document.getElementById('globalBarKnown').style.width = `${(known / total) * 100}%`;
+      document.getElementById('globalBarReview').style.width = `${(review / total) * 100}%`;
+      document.getElementById('statKnown').textContent = known;
+      document.getElementById('statReview').textContent = review;
+      document.getElementById('statLeft').textContent = total - known - review;
+    }
+
+    function renderFilters() {
+      filterPills.innerHTML = '';
+      FILTERS.forEach(f => {
+        let count = 0;
+        if (f.id === 'all') count = ALL_CARDS.length;
+        else if (f.id === 'review') count = ALL_CARDS.filter(c => progress[c.id] === 'review').length;
+        else count = ALL_CARDS.filter(c => c.cat === f.id).length;
+
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        const active = activeFilter === f.id;
+        btn.className = `px-3 py-1.5 rounded-xl text-xs sm:text-sm font-semibold border transition ${
+          active
+            ? 'bg-green-500/20 border-green-400 text-green-300'
+            : 'bg-white/5 border-white/10 text-slate-300 hover:border-green-400/50 hover:text-white'
+        }`;
+        btn.textContent = `${f.label} (${count})`;
+        btn.addEventListener('click', () => {
+          activeFilter = f.id;
+          renderFilters();
+          renderDecks();
+        });
+        filterPills.appendChild(btn);
+      });
+    }
+
+    function renderDecks() {
+      const cards = getFilteredCards();
+      const chunks = chunkCards(cards, DECK_SIZE);
+      decksGrid.innerHTML = '';
+      deckCountLabel.textContent = `(${cards.length} вопр. · ${chunks.length} колод)`;
+
+      if (chunks.length === 0) {
+        emptyDecksMsg.classList.remove('hidden');
+        return;
+      }
+      emptyDecksMsg.classList.add('hidden');
+
+      chunks.forEach((chunk, idx) => {
+        const startNum = idx * DECK_SIZE + 1;
+        const endNum = startNum + chunk.length - 1;
+        let known = 0;
+        let review = 0;
+        chunk.forEach(c => {
+          if (progress[c.id] === 'known') known++;
+          else if (progress[c.id] === 'review') review++;
+        });
+        const pct = Math.round((known / chunk.length) * 100);
+        const filterObj = FILTERS.find(f => f.id === activeFilter);
+        const title = `Колода ${idx + 1} (${startNum}–${endNum})`;
+
+        const cardEl = document.createElement('button');
+        cardEl.type = 'button';
+        cardEl.className = `text-left rounded-2xl p-4 border transition hover:-translate-y-0.5 active:scale-[0.99] ${
+          known === chunk.length
+            ? 'bg-green-500/12 border-green-400/45'
+            : review > 0
+            ? 'bg-red-500/8 border-red-400/35 hover:border-red-400/60'
+            : 'bg-white/5 border-white/10 hover:border-green-400/50'
+        }`;
+        cardEl.innerHTML = `
+          <div class="flex items-center justify-between gap-2 mb-2">
+            <span class="font-bold text-sm text-green-50">${title}</span>
+            <span class="text-xs font-bold ${known === chunk.length ? 'text-green-400' : 'text-slate-300'}">${pct}%</span>
+          </div>
+          <div class="text-xs text-slate-400 mb-3">${chunk.length} карт · ${filterObj ? filterObj.label : ''}</div>
+          <div class="w-full h-1.5 rounded-full bg-white/10 overflow-hidden flex mb-2.5">
+            <div class="h-full bg-green-400" style="width:${(known / chunk.length) * 100}%"></div>
+            <div class="h-full bg-red-500" style="width:${(review / chunk.length) * 100}%"></div>
+          </div>
+          <div class="flex items-center gap-3 text-[11px] font-semibold">
+            <span class="text-green-400">✅ ${known}</span>
+            <span class="text-red-400">🔁 ${review}</span>
+            <span class="text-slate-400">⚪ ${chunk.length - known - review}</span>
+          </div>
+        `;
+        cardEl.addEventListener('click', () => openDeck(chunk, title));
+        decksGrid.appendChild(cardEl);
+      });
+    }
+
+    function openDeck(cards, title) {
+      if (!cards || cards.length === 0) return;
+      currentDeckCards = cards.slice();
+      currentDeckTitle = title;
+      currentIndex = 0;
+      isFlipped = false;
+
+      homeView.classList.add('hidden');
+      studyView.classList.remove('hidden');
+      toggleStudyViewBtn.classList.remove('hidden');
+      renderCurrentCard();
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    function closeStudyView() {
+      studyView.classList.add('hidden');
+      homeView.classList.remove('hidden');
+      toggleStudyViewBtn.classList.add('hidden');
+      updateGlobalStats();
+      renderFilters();
+      renderDecks();
+    }
+
+    function getSourceBadgeStyle(src) {
+      if (src === 'БАЗА 100%') return 'bg-green-500/20 text-green-300 border-green-400/40';
+      if (src === 'АПЕЛЛЯЦИЯ') return 'bg-amber-500/20 text-amber-300 border-amber-400/40';
+      if (src === 'СКРИНШОТ') return 'bg-purple-500/20 text-purple-300 border-purple-400/45';
+      return 'bg-sky-500/20 text-sky-300 border-sky-400/40';
+    }
+
+    function renderCurrentCard() {
+      if (currentDeckCards.length === 0) return;
+      const card = currentDeckCards[currentIndex];
+      isFlipped = false;
+      flipCard.classList.remove('is-flipped');
+
+      document.getElementById('studyDeckTitle').textContent = currentDeckTitle;
+      const knownInDeck = currentDeckCards.filter(c => progress[c.id] === 'known').length;
+      document.getElementById('studyDeckSub').textContent =
+        `Карточка ${currentIndex + 1} из ${currentDeckCards.length} · Выучено в наборе: ${knownInDeck}/${currentDeckCards.length}`;
+      document.getElementById('deckProgressFill').style.width =
+        `${((currentIndex + 1) / currentDeckCards.length) * 100}%`;
+
+      document.getElementById('cardIdBadge').textContent = `ID ${card.id}`;
+      document.getElementById('cardIdBack').textContent = `ID ${card.id}`;
+      const srcEl = document.getElementById('cardSourceBadge');
+      srcEl.textContent = card.src;
+      srcEl.className = `px-2.5 py-1 rounded-lg text-xs font-bold border ${getSourceBadgeStyle(card.src)}`;
+      document.getElementById('cardPartBadge').textContent = card.part;
+
+      const st = progress[card.id];
+      const dot = document.getElementById('cardStatusDot');
+      if (st === 'known') {
+        dot.textContent = '✅ Выучено';
+        dot.className = 'text-xs font-bold text-green-400';
+      } else if (st === 'review') {
+        dot.textContent = '🔁 Повторить';
+        dot.className = 'text-xs font-bold text-red-400';
+      } else {
+        dot.textContent = '⚪ Новая';
+        dot.className = 'text-xs font-semibold text-slate-400';
+      }
+
+      document.getElementById('cardQuestion').textContent = card.q;
+      document.getElementById('cardAnswer').textContent = card.a;
+      document.getElementById('cardExplanation').textContent = card.e || '';
+      document.getElementById('cardExplanationWrap').classList.toggle('hidden', !card.e);
+
+      document.getElementById('prevCardBtn').disabled = currentIndex === 0;
+      document.getElementById('prevCardBtn').classList.toggle('opacity-40', currentIndex === 0);
+      document.getElementById('nextCardBtn').disabled = currentIndex === currentDeckCards.length - 1;
+      document.getElementById('nextCardBtn').classList.toggle('opacity-40', currentIndex === currentDeckCards.length - 1);
+    }
+
+    function toggleFlip() {
+      isFlipped = !isFlipped;
+      flipCard.classList.toggle('is-flipped', isFlipped);
+    }
+
+    function rateCard(status) {
+      const card = currentDeckCards[currentIndex];
+      progress[card.id] = status;
+      saveProgress();
+      updateGlobalStats();
+
+      if (currentIndex < currentDeckCards.length - 1) {
+        currentIndex++;
+        renderCurrentCard();
+      } else {
+        renderCurrentCard();
+      }
+    }
+
+    function showConfirm(title, text, onOk) {
+      document.getElementById('modalTitle').textContent = title;
+      document.getElementById('modalText').textContent = text;
+      modalCallback = onOk;
+      document.getElementById('confirmModal').classList.remove('hidden');
+    }
+
+    // Event Listeners
+    document.getElementById('modalCancelBtn').addEventListener('click', () => {
+      document.getElementById('confirmModal').classList.add('hidden');
+      modalCallback = null;
+    });
+    document.getElementById('modalOkBtn').addEventListener('click', () => {
+      document.getElementById('confirmModal').classList.add('hidden');
+      if (modalCallback) modalCallback();
+      modalCallback = null;
+    });
+
+    document.getElementById('brandBtn').addEventListener('click', closeStudyView);
+    toggleStudyViewBtn.addEventListener('click', closeStudyView);
+    flipCard.addEventListener('click', toggleFlip);
+    document.getElementById('flipBtn').addEventListener('click', toggleFlip);
+
+    document.getElementById('markKnownBtn').addEventListener('click', () => rateCard('known'));
+    document.getElementById('markReviewBtn').addEventListener('click', () => rateCard('review'));
+
+    document.getElementById('prevCardBtn').addEventListener('click', () => {
+      if (currentIndex > 0) {
+        currentIndex--;
+        renderCurrentCard();
+      }
+    });
+    document.getElementById('nextCardBtn').addEventListener('click', () => {
+      if (currentIndex < currentDeckCards.length - 1) {
+        currentIndex++;
+        renderCurrentCard();
+      }
+    });
+
+    document.getElementById('shuffleDeckBtn').addEventListener('click', () => {
+      currentDeckCards = shuffle(currentDeckCards);
+      currentIndex = 0;
+      renderCurrentCard();
+    });
+
+    document.getElementById('resetDeckBtn').addEventListener('click', () => {
+      showConfirm('Сбросить прогресс набора?', 'Все отметки «Знаю» и «Повторить» для текущей колоды будут очищены.', () => {
+        currentDeckCards.forEach(c => delete progress[c.id]);
+        saveProgress();
+        updateGlobalStats();
+        renderCurrentCard();
+      });
+    });
+
+    document.getElementById('resetAllBtn').addEventListener('click', () => {
+      showConfirm('Сбросить весь прогресс?', 'Все отметки по всем 367 карточкам будут удалены.', () => {
+        progress = {};
+        saveProgress();
+        updateGlobalStats();
+        renderFilters();
+        renderDecks();
+      });
+    });
+
+    document.getElementById('studyFilteredBtn').addEventListener('click', () => {
+      const cards = getFilteredCards();
+      if (cards.length > 0) {
+        const fObj = FILTERS.find(f => f.id === activeFilter);
+        openDeck(cards, `${fObj ? fObj.label : 'Все'} (${cards.length})`);
+      }
+    });
+
+    searchInput.addEventListener('input', () => {
+      searchQuery = searchInput.value;
+      clearSearchBtn.classList.toggle('hidden', !searchQuery);
+      renderDecks();
+    });
+    clearSearchBtn.addEventListener('click', () => {
+      searchInput.value = '';
+      searchQuery = '';
+      clearSearchBtn.classList.add('hidden');
+      renderDecks();
+    });
+
+    // Keyboard Shortcuts
+    document.addEventListener('keydown', (e) => {
+      if (studyView.classList.contains('hidden')) return;
+      if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+
+      if (e.code === 'Space' || e.key === 'Enter') {
+        e.preventDefault();
+        toggleFlip();
+      } else if (e.key === 'ArrowRight') {
+        e.preventDefault();
+        if (currentIndex < currentDeckCards.length - 1) {
+          currentIndex++;
+          renderCurrentCard();
+        }
+      } else if (e.key === 'ArrowLeft') {
+        e.preventDefault();
+        if (currentIndex > 0) {
+          currentIndex--;
+          renderCurrentCard();
+        }
+      } else if (e.key === '1') {
+        e.preventDefault();
+        rateCard('review');
+      } else if (e.key === '2') {
+        e.preventDefault();
+        rateCard('known');
+      }
+    });
+
+    // Touch Swipe Support on Flashcard
+    let touchStartX = 0;
+    let touchStartY = 0;
+    const touchArea = document.getElementById('cardTouchArea');
+    touchArea.addEventListener('touchstart', (e) => {
+      touchStartX = e.changedTouches[0].screenX;
+      touchStartY = e.changedTouches[0].screenY;
+    }, { passive: true });
+
+    touchArea.addEventListener('touchend', (e) => {
+      const dx = e.changedTouches[0].screenX - touchStartX;
+      const dy = e.changedTouches[0].screenY - touchStartY;
+      if (Math.abs(dx) > 60 && Math.abs(dx) > Math.abs(dy)) {
+        if (dx < 0 && currentIndex < currentDeckCards.length - 1) {
+          currentIndex++;
+          renderCurrentCard();
+        } else if (dx > 0 && currentIndex > 0) {
+          currentIndex--;
+          renderCurrentCard();
+        }
+      }
+    }, { passive: true });
+
+    // Initialize
+    updateGlobalStats();
+    renderFilters();
+    renderDecks();
+  </script>
+</body>
+</html>
